@@ -1,0 +1,119 @@
+<%
+  map = RelationMap.new(issue)
+  blocker_ids = map.blockers.map(&:id)
+  limit = 4
+  zones = [
+    { key: 'waits', title: l(:label_relation_map_waits), links: map.waits,
+      types: [['blocked', l(:label_blocked_by)], ['follows', l(:label_follows)]] },
+    { key: 'unblocks', title: l(:label_relation_map_unblocks), links: map.unblocks,
+      types: [['blocks', l(:label_blocks)], ['precedes', l(:label_precedes)]] }
+  ]
+  children = map.children
+  closed = children.count(&:closed?)
+%>
+<div class="rmap" data-controller="relation-map"
+     data-relation-map-url-value="<%= issue_relation_map_path(issue) %>"
+     data-relation-map-issue-id-value="<%= issue.id %>"
+     data-relation-map-search-url-value="<%= auto_complete_issues_path(project_id: issue.project, issue_id: issue.id, scope: (Setting.cross_project_issue_relations? ? 'all' : nil)) %>"
+     data-relation-map-parent-search-url-value="<%= auto_complete_issues_path(project_id: issue.project, issue_id: issue.id, scope: Setting.cross_project_subtasks) %>"
+     data-blocked="<%= blocker_ids.any? ? 1 : 0 %>"
+     data-lock-version="<%= issue.lock_version %>"
+     data-last-journal-id="<%= issue.journals.maximum(:id) %>">
+
+  <% if blocker_ids.any? %>
+    <div class="rmap__alert"><%= l(:label_relation_map_blocked_by) %> <%= blocker_ids.map { |i| "##{i}" }.join(', ') %></div>
+  <% end %>
+  <div class="rmap__error" hidden></div>
+
+  <%# Parent %>
+  <div class="rmap__parent">
+    <% if map.parent %>
+      <div class="rmap__label"><%= l(:field_parent_issue) %></div>
+      <%= render 'issues/relation_map_card', node: map.parent %>
+      <% if map.can_set_parent? %>
+        <button type="button" class="rmap__unparent" data-action="click->relation-map#removeParent"><%= l(:label_relation_map_detach) %></button>
+      <% end %>
+      <div class="rmap__stem"></div>
+    <% elsif map.can_set_parent? %>
+      <div class="rmap__label"><%= l(:field_parent_issue) %></div>
+      <%= render 'issues/relation_map_adder', mode: 'parent', types: [['parent', l(:field_parent_issue)]] %>
+      <div class="rmap__stem rmap__stem--empty"></div>
+    <% end %>
+  </div>
+
+  <%# What I wait for -> me -> what I unblock %>
+  <div class="rmap__flow">
+    <% zones.each_with_index do |zone, index| %>
+      <% if index == 1 %>
+        <div class="rmap__arrow<%= ' is-blocked' if blocker_ids.any? %><%= ' is-empty' if map.waits.empty? %>"></div>
+        <div class="rmap__current">
+          <span class="rmap-card__tracker" style="background-color:<%= issue.tracker.bg_color %>;color:<%= issue.tracker.text_color %>"><%= issue.tracker.name %> #<%= issue.id %></span>
+          <span class="rmap-card__subject"><%= issue.subject %></span>
+          <span class="rmap-card__status"><i style="background-color:<%= issue.status.bg_color.presence || '#9ca3af' %>"></i><%= issue.status.name %></span>
+        </div>
+        <div class="rmap__arrow<%= ' is-empty' if map.unblocks.empty? %>"></div>
+      <% end %>
+      <div class="rmap__zone rmap__zone--<%= zone[:key] %>">
+        <div class="rmap__label"><%= zone[:title] %></div>
+        <% zone[:links].first(limit).each do |link| %>
+          <%= render 'issues/relation_map_card', node: link.issue, link: link, blocker: zone[:key] == 'waits' && blocker_ids.include?(link.issue.id) %>
+        <% end %>
+        <% if zone[:links].size > limit %>
+          <details class="rmap__more">
+            <summary><%= l(:label_relation_map_more, count: zone[:links].size - limit) %></summary>
+            <% zone[:links].drop(limit).each do |link| %><%= render 'issues/relation_map_card', node: link.issue, link: link %><% end %>
+          </details>
+        <% end %>
+        <% if map.can_relate? %>
+          <%= render 'issues/relation_map_adder', mode: 'relation', types: zone[:types] %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <%# Sub-tasks %>
+  <% if children.any? || map.can_add_subtask? %>
+    <div class="rmap__children">
+      <div class="rmap__stem<%= ' rmap__stem--empty' if children.empty? %>"></div>
+      <div class="rmap__children-head">
+        <span class="rmap__label"><%= l(:label_subtask_plural) %></span>
+        <% if children.any? %>
+          <span class="rmap__progress"><span style="width:<%= (closed * 100.0 / children.size).round %>%"></span></span>
+          <span class="rmap__count"><%= closed %>/<%= children.size %></span>
+        <% end %>
+      </div>
+      <div class="rmap__grid">
+        <% children.first(8).each do |child| %><%= render 'issues/relation_map_card', node: child %><% end %>
+      </div>
+      <% if children.size > 8 %>
+        <details class="rmap__more">
+          <summary><%= l(:label_relation_map_more, count: children.size - 8) %></summary>
+          <div class="rmap__grid"><% children.drop(8).each do |child| %><%= render 'issues/relation_map_card', node: child %><% end %></div>
+        </details>
+      <% end %>
+      <% if map.can_add_subtask? %>
+        <a href="<%= new_project_issue_path(issue.project, issue: { parent_issue_id: issue.id, tracker_id: issue.tracker_id }) %>"
+           class="rmap__new-child" data-action="click->relation-map#open">+ <%= l(:label_relation_map_new_subtask) %></a>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%# Relations without direction: related, duplicates, copies %>
+  <% if map.others.any? || map.can_relate? %>
+    <div class="rmap__others">
+      <div class="rmap__label"><%= l(:label_relation_map_others) %></div>
+      <div class="rmap__grid">
+        <% map.others.first(6).each do |link| %><%= render 'issues/relation_map_card', node: link.issue, link: link %><% end %>
+      </div>
+      <% if map.others.size > 6 %>
+        <details class="rmap__more">
+          <summary><%= l(:label_relation_map_more, count: map.others.size - 6) %></summary>
+          <div class="rmap__grid"><% map.others.drop(6).each do |link| %><%= render 'issues/relation_map_card', node: link.issue, link: link %><% end %></div>
+        </details>
+      <% end %>
+      <% if map.can_relate? %>
+        <%= render 'issues/relation_map_adder', mode: 'relation', types: [['relates', l(:label_relates_to)], ['duplicates', l(:label_duplicates)]] %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

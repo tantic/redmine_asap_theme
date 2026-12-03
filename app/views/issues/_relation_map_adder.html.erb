@@ -1,0 +1,17 @@
+<%# Inline "+": the zone fixes the relation type, the user only searches the issue %>
+<div class="rmap-adder" data-mode="<%= mode %>">
+  <button type="button" class="rmap-adder__open" data-action="click->relation-map#openAdder">+ <%= l(:button_add) %></button>
+  <div class="rmap-adder__form" hidden>
+    <% if types.size > 1 %>
+      <div class="rmap-adder__types">
+        <% types.each_with_index do |(value, label), i| %>
+          <button type="button" class="<%= 'is-active' if i == 0 %>" data-type="<%= value %>" data-action="click->relation-map#pickType"><%= label %></button>
+        <% end %>
+      </div>
+    <% end %>
+    <input type="hidden" class="rmap-adder__type" value="<%= types.first&.first %>">
+    <input type="text" class="rmap-adder__search" placeholder="<%= l(:label_relation_map_search) %>" autocomplete="off"
+           data-action="input->relation-map#search keydown->relation-map#searchKey">
+    <ul class="rmap-adder__results"></ul>
+  </div>
+</div>

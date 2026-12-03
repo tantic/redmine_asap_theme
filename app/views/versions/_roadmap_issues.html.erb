@@ -1,0 +1,16 @@
+<%= form_tag({}, :data => {:cm_url => issues_context_menu_path}) do -%>
+  <table class="list related-issues rm-issues">
+    <% issues.partition { |i| !i.closed? }.flatten(1).each do |issue| %>
+      <tr class="hascontextmenu <%= issue.css_classes %><%= ' rm-closed' if issue.closed? %>">
+        <td class="checkbox"><%= check_box_tag 'ids[]', issue.id, false, :id => nil %></td>
+        <td class="subject"><%= link_to_issue(issue, :project => (@project != issue.project)) %></td>
+        <td class="rm-status"><span class="rm-pill" style="background-color:<%= issue.status.try(:bg_color) %>;color:<%= issue.status.try(:text_color) %>"><%= issue.status.name %></span></td>
+        <td class="rm-due<%= ' rm-due--late' if issue.overdue? %>"><%= format_date(issue.due_date) if issue.due_date %></td>
+        <td class="assigned_to">
+          <% if issue.assigned_to %><span class="rm-who" title="<%= issue.assigned_to.name %>"><%= assignee_avatar(issue.assigned_to, :size => 16) %><span><%= issue.assigned_to.name %></span></span><% end %>
+        </td>
+        <td class="buttons hide-when-print"><%= link_to_context_menu %></td>
+      </tr>
+    <% end %>
+  </table>
+<% end %>

@@ -45,14 +45,17 @@
 <% end %>
 
 
-<div class="<%= @issue.css_classes %> details">
+<% compact_panel = params[:panel].present? && params[:pview] == 'compact' %>
+<% hide_empty = compact_panel && User.current.pref[:panel_hide_empty].to_s == '1' %>
+<div class="<%= @issue.css_classes %> details<%= ' pc' if compact_panel %><%= ' pc-hide-empty' if hide_empty %>">
 
     <header class="authoring flex">
 
 
         <div data-controller="sticky-issue-header" class="sticky-issue-header">
           <div class="subject" data-sticky-issue-header-target="original">
-            <% if @issue.attributes_editable? %>
+            <%= panel_issue_crumbs(@issue) if params[:panel].present? %>
+            <% if @issue.attributes_editable? && @issue.safe_attribute?('subject') %>
             <div data-controller="field-edit"
                  data-field-edit-issue-id-value="<%= @issue.id %>"
                  data-field-edit-field-value="subject">
@@ -103,23 +106,32 @@
         </div>
     </header>
 
-<div class="attributes p-0!">
+<div class="attributes p-0!"<%= " data-pc-set=\"#{h l(:label_panel_set_value)}\"".html_safe if compact_panel %>>
     <div class="attributes-grid">
       <%= render partial: 'issues/editable_attributes' %>
       <%= render_half_width_custom_fields_rows(@issue) %>
       <%= call_hook(:view_issues_show_details_bottom, :issue => @issue) %>
     </div>
+    <% if compact_panel %><div class="pc-foot"><% end %>
     <% if params[:panel].present? %>
         <% if User.current.allowed_to?(:add_issue_watchers, @project) ||
             (@issue.watchers.present? && User.current.allowed_to?(:view_issue_watchers, @project)) %>
         <div class="py-2 px-6 rounded-b-lg bg-gray-100 dark:bg-gray-800" >
 
-        <div id="watchers" class="panel-watchers-section">
-            <div class="font-semibold text-2xs uppercase text-gray-400 tracking-wider leading-tight"><%= l(:"label_issue_watchers") %></div>
-            <%= render :partial => 'watchers/watchers', :locals => {:watched => @issue} %>
+        <div class="panel-watchers-section">
+            <div class="pc-watchers-label font-semibold text-2xs uppercase text-gray-400 tracking-wider leading-tight"><%= l(:"label_issue_watchers") %></div>
+            <%# Redmine rewrites the content of this block after adding or removing a watcher: the label stays outside %>
+            <div id="watchers" data-watchable-id="<%= @issue.id %>">
+                <%= render :partial => 'watchers/watchers', :locals => {:watched => @issue} %>
+            </div>
         </div>
         </div>
         <% end %>
+    <% end %>
+    <% if compact_panel %>
+      <button type="button" class="pc-toggle-empty" hidden
+              data-hide="<%= l(:label_panel_hide_empty) %>" data-show="<%= l(:label_panel_show_empty) %>"></button>
+      </div>
     <% end %>
 </div>
 
@@ -128,22 +140,29 @@
 <% if @issue.description? || (@issue.editable? && @issue.safe_attribute?('description')) %>
 
 <div class="description border border-t-none border-gray-200 dark:border-gray-800 rounded-lg mb-4">
-  <% if @issue.attributes_editable? %>
+  <% if @issue.attributes_editable? && @issue.safe_attribute?('description') %>
   <div data-controller="field-edit"
        data-field-edit-issue-id-value="<%= @issue.id %>"
        data-field-edit-field-value="description"
+       data-field-edit-user-value="<%= User.current.id %>"
        data-field-edit-type-value="textarea">
     <div class="flex items-center  rounded-t justify-between px-6 py-2.5 border-b border-gray-100 bg-gray-50 dark:bg-gray-800 dark:border-gray-950">
       <span class="font-semibold text-2xs uppercase text-gray-400 tracking-wider leading-tight"><%= l(:field_description) %></span>
+      <% if compact_panel %>
+      <button data-action="click->field-edit#edit" type="button" class="pc-desc-edit"><%= l(:button_edit) %></button>
+      <% else %>
       <button data-action="click->field-edit#edit"
               class="field-edit-pencil field-edit-pencil--header" type="button" title="Modifier">
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
       </button>
+      <% end %>
     </div>
-    <div data-field-edit-target="display"
+    <div data-field-edit-target="display"<%= ' data-action="dblclick->field-edit#editFromText"'.html_safe if compact_panel %>
          class="wiki px-6! py-3 min-h-[2rem] dark:bg-gray-700 dark:border dark:border-gray-800">
       <% if @issue.description? %>
         <%= textilizable(@issue, :description, :attachments => @issue.attachments) %>
+      <% elsif compact_panel %>
+        <button type="button" class="pc-desc-empty" data-action="click->field-edit#edit">+ <%= l(:label_panel_add_description) %></button>
       <% else %>
         <span class="text-gray-400 italic text-xs"><%= l(:label_no_data) %></span>
       <% end %>
@@ -157,7 +176,10 @@
                 class="wiki-edit w-full border border-blue-400 rounded px-2 py-1 text-sm focus:outline-none dark:bg-gray-800 dark:text-gray-100"></textarea>
       <script>(function(){var e=document.getElementById('issue_description_inline_<%= @issue.id %>');if(!e)return;var v=<%= @issue.description.to_s.to_json.html_safe %>;e.value=v;e.dataset.ckValue=v;})();</script>
       <%= wikitoolbar_for "issue_description_inline_#{@issue.id}", preview_issue_path(:project_id => @issue.project, :issue_id => @issue.id) %>
-      <div class="flex gap-1 py-4! mt-1">
+      <div class="flex gap-1 py-4! mt-1 pc-desc-actions" data-hint="<%= l(:label_panel_autosave_hint) %>" data-saving="<%= l(:label_panel_saving) %>"
+           data-discard="<%= l(:text_panel_discard_confirm) %>" data-draft-found="<%= l(:text_panel_draft_found) %>"
+           data-draft-changed="<%= l(:text_panel_draft_changed) %>" data-draft-restore="<%= l(:button_panel_draft_restore) %>"
+           data-draft-remove="<%= l(:button_delete) %>">
         <button data-action="click->field-edit#save"
                 class="px-2 py-0.5 bg-blue-600 text-white rounded text-xs hover:bg-blue-700 cursor-pointer">✓ <%= l(:button_save) %></button>
         <button data-action="click->field-edit#cancel"
@@ -292,9 +314,20 @@
 <div class="bloc-journals">
 <div id="history" class="journals">
 <%= render_tabs issue_history_tabs, issue_history_default_tab %>
+<% if params[:panel].present? && params[:pview] == 'compact' %>
+  <span id="pc-activity-i18n" hidden
+        data-all="<%= l(:label_panel_filter_all) %>" data-comments="<%= l(:label_panel_filter_comments) %>"
+        data-changes="<%= l(:label_panel_filter_changes) %>" data-newest="<%= l(:label_panel_newest_first) %>"
+        data-oldest="<%= l(:label_panel_oldest_first) %>" data-others="<%= l(:label_panel_other_changes) %>"
+        data-show="<%= l(:label_panel_show) %>" data-hide="<%= l(:label_panel_hide) %>"
+        data-reverse="<%= User.current.wants_comments_in_reverse_order? ? 1 : 0 %>"></span>
+<% end %>
 
 <% if params[:panel].present? %>
-<div id="tab-content-panel_files" class="tab-content border border-gray-200 dark:border-gray-700 rounded-lg" style="display:none">
+<div id="tab-content-panel_files" class="tab-content<%= ' border border-gray-200 dark:border-gray-700 rounded-lg' unless params[:pview] == 'compact' %>" style="display:none">
+<% if params[:pview] == 'compact' %>
+  <%= render 'issues/panel_files' %>
+<% else %>
     <div class="px-6 py-2.5 border-b border-gray-100  bg-gray-50 dark:bg-gray-700 font-semibold text-2xs uppercase text-gray-400 tracking-wider leading-tight"><%= l(:label_attachment_plural) %></div>
     <% if @issue.attachments.present? %>
         <%= link_to_attachments @issue, :thumbnails => true %>
@@ -311,14 +344,26 @@
         <% end %>
         </div>
     <% end %>
-
-
+<% end %>
 </div>
 
 <% if !@issue.leaf? || User.current.allowed_to?(:manage_subtasks, @project) ||
       @relations.present? || User.current.allowed_to?(:manage_issue_relations, @project) %>
 <div id="tab-content-panel_relations" class="tab-content" style="display:none">
 
+  <% list_view = User.current.pref[:relation_list_view].to_s == '1' %>
+  <div data-controller="relation-view" data-relation-view-issue-id-value="<%= @issue.id %>">
+  <div class="rview-switch" role="group">
+    <button type="button" class="<%= 'is-active' unless list_view %>" aria-pressed="<%= !list_view %>" data-mode="map" data-action="click->relation-view#show"><%= l(:label_relation_view_map) %></button>
+    <button type="button" class="<%= 'is-active' if list_view %>" aria-pressed="<%= list_view %>" data-mode="list" data-action="click->relation-view#show"><%= l(:label_relation_view_list) %></button>
+  </div>
+
+  <div class="rview-map"<%= ' hidden' if list_view %>>
+    <%= render 'issues/relation_map', issue: @issue %>
+  </div>
+
+  <%# Classic lists: full sub-task tree, delays, context menu %>
+  <div class="rview-list"<%= ' hidden' unless list_view %>>
   <%# Tâche parente %>
   <% editable_parent = @issue.attributes_editable? && @issue.safe_attribute?('parent_issue_id') %>
   <% if @issue.parent || editable_parent %>
@@ -380,6 +425,8 @@
       <%= render :partial => 'relations' %>
     </div>
   <% end %>
+  </div>
+  </div>
 </div>
 <% end %>
 
@@ -401,7 +448,10 @@
 </div>
 
 <% if @issue.notes_addable? %>
-<div id="update" class="journals add-note-section">
+<div id="update" class="journals add-note-section<%= ' pc-note' if params[:pview] == 'compact' && params[:panel].present? %>">
+  <% if params[:pview] == 'compact' && params[:panel].present? %>
+    <button type="button" class="pc-note__trigger"><%= l(:label_panel_add_note) %></button>
+  <% end %>
   <h3 class="text-sm font-semibold mb-3 text-gray-600 dark:text-gray-400"><%= l(:field_notes) %></h3>
   <%= form_tag issue_path(@issue), method: :put, multipart: true, class: 'issue-add-note-form' do %>
     <div class="box">
@@ -425,7 +475,12 @@
     <%= hidden_field_tag 'issue[lock_version]', @issue.lock_version %>
     <%= hidden_field_tag 'last_journal_id', @issue.last_journal_id %>
     <%= hidden_field_tag 'back_url', request.url %>
-    <div class="flex justify-end mt-3">
+    <div class="flex justify-end items-center gap-3 mt-3">
+      <% if params[:panel].present? && params[:pview] == 'compact' %>
+        <button type="button" class="pc-link pc-note__full"><%= l(:label_panel_full_toolbar) %></button>
+        <span class="pc-note__hint"><%= l(:label_panel_ctrl_enter) %></span>
+        <button type="button" class="pc-link pc-note__cancel"><%= l(:button_cancel) %></button>
+      <% end %>
       <%= submit_tag l(:button_submit),
           class: 'bg-blue-600! text-white! border-0! rounded! px-4! py-1.5! text-sm! hover:bg-blue-700! cursor-pointer!' %>
     </div>

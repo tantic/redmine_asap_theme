@@ -1,0 +1,182 @@
+<% events_path = @project ? project_asap_calendar_events_path(@project) : asap_calendar_events_path
+   events_query = request.query_parameters.except('year', 'month', 'day', 'view', 'utf8').to_query
+   can_create = Issue.allowed_target_projects(User.current, nil, @project&.self_and_descendants).exists? %>
+<div class="asap-calendar"
+<% if @query.valid? %>
+     data-controller="asap-calendar"
+     data-asap-calendar-url-value="<%= events_path %>"
+     data-asap-calendar-query-value="<%= events_query %>"
+     data-asap-calendar-can-create-value="<%= can_create %>"
+     data-asap-calendar-options-url-value="<%= @project ? project_asap_calendar_new_issue_options_path(@project) : asap_calendar_new_issue_options_path %>"
+     data-asap-calendar-create-url-value="<%= @project ? project_asap_calendar_issues_path(@project) : asap_calendar_issues_path %>"
+     data-asap-calendar-new-issue-url-value="<%= new_issue_path %>"
+     data-asap-calendar-unscheduled-url-value="<%= @project ? project_asap_calendar_unscheduled_path(@project) : asap_calendar_unscheduled_path %>"
+     data-asap-calendar-undo-url-value="<%= asap_calendar_undo_path %>"
+     data-asap-calendar-move-url-value="<%= asap_calendar_issues_path %>"
+     data-asap-calendar-date-value="<%= @date.iso8601 %>"
+     data-asap-calendar-view-value="<%= @view %>"
+     data-asap-calendar-weekends-value="<%= @weekends %>"
+     data-asap-calendar-pref-url-value="<%= update_user_pref_path if User.current.logged? %>"
+     data-asap-calendar-today-value="<%= User.current.today.iso8601 %>"
+     data-asap-calendar-locale-value="<%= current_language %>"
+     data-asap-calendar-first-day-value="<%= (Setting.start_of_week.presence || l(:general_first_day_of_week)).to_i % 7 %>"
+     data-asap-calendar-off-days-value="<%= Array(Setting.non_working_week_days).map { |d| d.to_i % 7 }.to_json %>"
+     data-asap-calendar-labels-value="<%= {
+       more: l(:label_asap_calendar_more), holiday: l(:label_asap_calendar_holiday),
+       truncated: l(:label_asap_calendar_truncated, count: AsapCalendarData::LIMIT), error: l(:label_asap_calendar_error),
+       noStart: l(:label_asap_calendar_no_start), noDue: l(:label_asap_calendar_no_due),
+       start: l(:field_start_date), due: l(:field_due_date), status: l(:field_status), priority: l(:field_priority),
+       assignee: l(:field_assigned_to), project: l(:field_project), done: l(:field_done_ratio), version: l(:label_version),
+       created: l(:label_asap_calendar_created), filtered: l(:label_asap_calendar_created_hidden),
+       moved: l(:label_asap_calendar_moved), movedOthers: l(:label_asap_calendar_moved_others),
+       undone: l(:label_asap_calendar_undone), undo: l(:button_asap_calendar_undo),
+       locked_derived: l(:label_asap_calendar_locked_derived), locked_rights: l(:label_asap_calendar_locked_rights),
+       hidden: l(:label_asap_calendar_hidden_issues), becomes: l(:label_asap_calendar_becomes), noDate: l(:label_asap_calendar_no_date), parentTask: l(:field_parent_issue),
+       undatedEmpty: l(:label_asap_calendar_undated_empty), undatedTruncated: l(:label_asap_calendar_undated_truncated)
+     }.to_json %>"
+<% end %>>
+
+<div class="asap-calendar__head">
+  <h2><%= @query.new_record? ? l(:label_calendar) : @query.name %></h2>
+  <%= render partial: 'issues/toggle_filters_options' if lookup_context.exists?('issues/toggle_filters_options', [], true) %>
+</div>
+<%= @query.persisted? && @query.description.present? ? content_tag('p', @query.description, class: 'subtitle') : '' %>
+
+<%= form_tag({ controller: 'calendars', action: 'show', project_id: @project }, method: :get, id: 'query_form') do %>
+<%= hidden_field_tag 'set_filter', '1' %>
+<%= hidden_field_tag 'calendar', '1' %>
+<%= hidden_field_tag 'year', @date.year, data: { asap_calendar_target: 'year' } %>
+<%= hidden_field_tag 'month', @date.month, data: { asap_calendar_target: 'month' } %>
+<%= hidden_field_tag 'day', @date.day, data: { asap_calendar_target: 'day' } %>
+
+<div id="query_form_with_buttons" class="hide-when-print">
+<div id="query_form_content">
+  <fieldset id="filters" class="collapsible <%= @query.new_record? ? "" : "collapsed" %>">
+    <legend onclick="toggleFieldset(this);" class="icon icon-<%= @query.new_record? ? "expanded" : "collapsed" %>">
+      <%= sprite_icon(@query.new_record? ? "angle-down" : "angle-right", rtl: !@query.new_record?) %>
+      <%= l(:label_filter_plural) %>
+    </legend>
+    <div style="<%= @query.new_record? ? "" : "display: none;" %>">
+      <%= render partial: 'queries/filters', locals: { query: @query } %>
+    </div>
+  </fieldset>
+</div>
+
+<p class="buttons">
+  <%= link_to_function sprite_icon('checked', l(:button_apply)), '$("#query_form").submit()', class: 'icon icon-checked' %>
+  <%= link_to sprite_icon('reload', l(:button_clear)), { project_id: @project, set_filter: 1 }, class: 'icon icon-reload' %>
+  <% if @query.new_record? && User.current.allowed_to?(:save_queries, @project, global: true) %>
+    <%= link_to_function sprite_icon('save', l(:button_save_object, object_name: l(:label_query)).capitalize),
+                         "$('#query_form').attr('action', '#{ @project ? new_project_query_path(@project) : new_query_path }').submit();",
+                         class: 'icon icon-save' %>
+  <% end %>
+  <% if !@query.new_record? && @query.editable_by?(User.current) %>
+    <%= link_to sprite_icon('edit', l(:button_edit_object, object_name: l(:label_query)).capitalize), edit_query_path(@query, calendar: 1), class: 'icon icon-edit' %>
+    <%= delete_link query_path(@query, calendar: 1), {}, l(:button_delete_object, object_name: l(:label_query)).capitalize %>
+  <% end %>
+</p>
+</div>
+<% end %>
+
+<%= error_messages_for 'query' %>
+<% if @query.valid? %>
+  <div class="asap-calendar__bar">
+    <div class="asap-calendar__nav">
+      <button type="button" data-action="asap-calendar#prev" title="<%= l(:label_previous) %>">&lsaquo;</button>
+      <button type="button" data-action="asap-calendar#today"><%= l(:label_today).to_s.upcase_first %></button>
+      <button type="button" data-action="asap-calendar#next" title="<%= l(:label_next) %>">&rsaquo;</button>
+    </div>
+    <h3 data-asap-calendar-target="title" aria-live="polite"></h3>
+    <div class="asap-calendar__views" role="group">
+      <% { 'month' => :label_month, 'week' => :label_week }.each do |view, label| %>
+        <button type="button" data-action="asap-calendar#setView" data-asap-calendar-view-param="<%= view %>"
+                data-asap-calendar-target="viewButton" aria-pressed="<%= @view == view %>"><%= l(label).to_s.upcase_first %></button>
+      <% end %>
+    </div>
+  </div>
+  <div class="asap-calendar__tools">
+    <span class="asap-calendar__message" data-asap-calendar-target="message" role="status"></span>
+    <div class="asap-calendar__options">
+      <label><input type="checkbox" data-asap-calendar-target="weekends" data-action="asap-calendar#toggleWeekends"> <%= l(:label_asap_calendar_weekends) %></label>
+      <input type="month" value="<%= @date.strftime('%Y-%m') %>" data-asap-calendar-target="picker"
+             data-action="change->asap-calendar#pick" aria-label="<%= l(:label_month) %>">
+      <button type="button" class="asap-calendar__toggle" data-action="asap-calendar#toggleUndated"
+              data-asap-calendar-target="undatedButton" aria-expanded="false"><%= l(:label_asap_calendar_undated) %><span class="asap-calendar__count" data-asap-calendar-target="undatedCount" hidden></span></button>
+      <% if can_create %>
+        <button type="button" class="asap-calendar__new" data-action="asap-calendar#newToday">+ <%= l(:label_issue_new) %></button>
+      <% end %>
+    </div>
+  </div>
+  <div class="asap-calendar__body">
+    <div class="asap-calendar__grid" data-asap-calendar-target="grid"></div>
+    <aside class="asap-cal-undated" data-asap-calendar-target="undated" hidden>
+      <strong><%= l(:label_asap_calendar_undated) %></strong>
+      <p><%= l(:text_asap_calendar_undated) %></p>
+      <ul data-asap-calendar-target="undatedList"></ul>
+    </aside>
+  </div>
+
+  <div class="asap-calendar__notice" data-asap-calendar-target="notice" role="status"></div>
+
+  <dialog class="asap-cal-confirm" data-asap-calendar-target="confirm">
+    <form method="dialog">
+      <strong><%= l(:label_asap_calendar_confirm_title) %></strong>
+      <p><%= l(:text_asap_calendar_confirm) %></p>
+      <ul data-asap-calendar-target="confirmList"></ul>
+      <div>
+        <button value="cancel" autofocus><%= l(:button_cancel) %></button>
+        <button value="ok" class="is-primary"><%= l(:button_asap_calendar_move) %></button>
+      </div>
+    </form>
+  </dialog>
+
+  <%# The core context menu reads the selected issues from a form %>
+  <form data-cm-url="<%= issues_context_menu_path %>" data-asap-calendar-target="menuForm" hidden>
+    <input type="checkbox" name="ids[]" checked data-asap-calendar-target="menuIssue">
+  </form>
+
+  <% if can_create %>
+    <form class="asap-cal-quick" data-asap-calendar-target="quick" hidden novalidate
+          data-action="submit->asap-calendar#create keydown.esc->asap-calendar#closeQuick">
+      <div class="asap-cal-quick__title">
+        <strong><%= l(:label_issue_new) %></strong>
+        <button type="button" data-action="asap-calendar#closeQuick" aria-label="<%= l(:button_cancel) %>">&times;</button>
+      </div>
+      <ul class="asap-cal-quick__errors" data-asap-calendar-target="errors" hidden></ul>
+      <label><%= l(:field_subject) %><input type="text" name="subject" maxlength="255" autocomplete="off"></label>
+      <label data-asap-calendar-target="projectRow"><%= l(:field_project) %><select name="project_id" data-action="change->asap-calendar#changeProject"></select></label>
+      <label><%= l(:field_tracker) %><select name="tracker_id"></select></label>
+      <div class="asap-cal-quick__dates">
+        <label><%= l(:field_start_date) %><input type="date" name="start_date"></label>
+        <label><%= l(:field_due_date) %><input type="date" name="due_date"></label>
+      </div>
+      <div class="asap-cal-quick__actions">
+        <button type="button" data-action="asap-calendar#fullForm"><%= l(:label_asap_calendar_full_form) %></button>
+        <button type="submit" class="is-primary"><%= l(:button_create) %></button>
+      </div>
+    </form>
+  <% end %>
+
+  <%= call_hook(:view_calendars_show_bottom, year: @date.year, month: @date.month, project: @project, query: @query) %>
+<% end %>
+</div>
+
+<% content_for :sidebar do %>
+  <%= render partial: 'issues/sidebar' %>
+<% end %>
+
+<% html_title(l(:label_calendar)) -%>
+
+<%= context_menu %>
+
+<% content_for :header_tags do %>
+  <script>if (localStorage.getItem('query_form_visible') === 'false') { document.documentElement.classList.add('query-form-hidden'); }</script>
+  <% %w[skeleton theme-classic palette-classic].each do |name| %>
+    <%= stylesheet_link_tag "vendor/fullcalendar/#{name}", plugin: 'redmine_asap_theme' %>
+  <% end %>
+  <%= stylesheet_link_tag 'asap_calendar', plugin: 'redmine_asap_theme' %>
+  <%= javascript_include_tag 'vendor/fullcalendar/fullcalendar', plugin: 'redmine_asap_theme' %>
+  <%= javascript_include_tag 'vendor/fullcalendar/theme-classic', plugin: 'redmine_asap_theme' %>
+  <%= javascript_include_tag 'vendor/fullcalendar/locale-fr', plugin: 'redmine_asap_theme' %>
+  <%= javascript_include_tag 'controllers/asap_calendar_controller.js', type: 'module', plugin: 'redmine_asap_theme' %>
+<% end %>

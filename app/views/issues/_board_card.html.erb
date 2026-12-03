@@ -1,23 +1,47 @@
+<% info ||= {}
+   cl_badge ||= {}
+   due_class = if issue.due_date && issue.overdue? then ' overdue'
+               elsif issue.due_date && !issue.closed? && issue.due_date <= Date.today + 3 then ' soon'
+               end %>
 <div id="issue-<%= issue.id %>"
      class="hascontextmenu board-card-wrapper"
      draggable="true"
      data-issue-id="<%= issue.id %>"
      data-issue-href="<%= issue_path(issue) %>"
      data-assignee-id="<%= issue.assigned_to&.id %>"
+     data-search="<%= "#{issue.id} #{issue.subject} #{issue.assigned_to} #{Array(info[:tags]).join(' ')}".downcase %>"
+     data-overdue="<%= issue.overdue? ? 1 : 0 %>"
+     data-blocked="<%= info[:blocked] ? 1 : 0 %>"
      data-action="click->board#open dragstart->board#dragstart dragend->board#dragend">
   <%= check_box_tag 'ids[]', issue.id, false, id: nil, style: 'display:none' %>
-  <div class="board-card<%= ' board-card--due-today' if issue.due_date == Date.today %>">
+  <div class="board-card<%= ' board-card--due-today' if issue.due_date == Date.today %><%= ' board-card--blocked' if info[:blocked] %>">
     <div class="board-card__header">
       <span class="board-card__tracker"
             style="background-color:<%= issue.tracker.bg_color %>;color:<%= issue.tracker.text_color %>">
         <%= issue.tracker %> #<%= issue.id %>
       </span>
-      <% if issue.priority %>
-        <span class="board-card__priority <%= issue.priority.css_classes %>"
-              title="<%= issue.priority.name %>"></span>
-      <% end %>
+      <span class="flex items-center gap-1.5">
+        <% if info[:blocked] %>
+          <span class="board-card__blocked" title="Bloquée par une demande ouverte">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          </span>
+        <% end %>
+        <% if issue.priority %>
+          <span class="board-card__priority <%= issue.priority.css_classes %>"
+                title="<%= issue.priority.name %>"></span>
+        <% end %>
+      </span>
     </div>
     <div class="board-card__subject"><%= issue.subject %></div>
+    <% if info[:tags].present? %>
+      <div class="board-card__tags">
+        <% info[:tags].first(3).each do |t| %><span class="board-card__tag"><%= t %></span><% end %>
+        <% if info[:tags].size > 3 %><span class="board-card__tag">+<%= info[:tags].size - 3 %></span><% end %>
+      </div>
+    <% end %>
+    <% if issue.done_ratio.to_i > 0 %>
+      <div class="board-card__progress" title="<%= issue.done_ratio %>%"><div style="width:<%= issue.done_ratio %>%"></div></div>
+    <% end %>
     <div class="board-card__footer">
       <% if issue.assigned_to %>
         <span class="board-card__assignee">
@@ -25,8 +49,19 @@
         </span>
       <% end %>
       <% cl_info = cl_badge[issue.id] %>
-      <% if cl_info || issue.due_date %>
       <span class="ml-auto flex items-center gap-1.5">
+        <% if info[:sub] %>
+          <span class="board-card__meta" title="Sous-tâches terminées">
+            <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v12"/><circle cx="6" cy="18" r="2"/><path d="M6 9h6a4 4 0 0 1 4 4v2"/><circle cx="16" cy="18" r="2"/></svg>
+            <%= info[:sub] %>
+          </span>
+        <% end %>
+        <% if info[:comments] %>
+          <span class="board-card__meta" title="Commentaires">
+            <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <%= info[:comments] %>
+          </span>
+        <% end %>
         <% if cl_info %>
           <span class="board-card__checklist<%= ' board-card__checklist--done' if cl_info[:done] %>">
             <svg viewBox="0 0 14 14" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
@@ -37,12 +72,11 @@
           </span>
         <% end %>
         <% if issue.due_date %>
-          <span class="board-card__due<%= ' overdue' if issue.overdue? %>">
+          <span class="board-card__due<%= due_class %>">
             <%= format_date(issue.due_date) %>
           </span>
         <% end %>
       </span>
-      <% end %>
     </div>
   </div>
 </div>

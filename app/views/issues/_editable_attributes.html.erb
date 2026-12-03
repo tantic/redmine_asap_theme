@@ -1,10 +1,10 @@
 <% editable = @issue.attributes_editable? %>
     <%# Status %>
     <div class="attribute status"
-            <% if editable %>data-controller="field-edit" data-field-edit-issue-id-value="<%= @issue.id %>" data-field-edit-field-value="status_id"<% end %>>
+            <% if editable && @issue.safe_attribute?('status_id') %>data-controller="field-edit" data-field-edit-issue-id-value="<%= @issue.id %>" data-field-edit-field-value="status_id"<% end %>>
         <div class="label"><%= l(:field_status) %>:</div>
         <div class="value">
-        <% if editable %>
+        <% if editable && @issue.safe_attribute?('status_id') %>
             <span data-field-edit-target="display" data-action="click->field-edit#edit"
                 class="cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-600 px-1 rounded block"
                 style="background-color: <%= @issue.status.bg_color %>; color: <%= @issue.status.text_color %>; display: inline-block;">
@@ -31,10 +31,10 @@
     <%# Priority %>
     <% unless @issue.disabled_core_fields.include?('priority_id') %>
     <div class="attribute priority"
-         <% if editable %>data-controller="field-edit" data-field-edit-issue-id-value="<%= @issue.id %>" data-field-edit-field-value="priority_id"<% end %>>
+         <% if editable && @issue.safe_attribute?('priority_id') %>data-controller="field-edit" data-field-edit-issue-id-value="<%= @issue.id %>" data-field-edit-field-value="priority_id"<% end %>>
       <div class="label"><%= l(:field_priority) %>:</div>
       <div class="value">
-        <% if editable %>
+        <% if editable && @issue.safe_attribute?('priority_id') %>
           <span data-field-edit-target="display" data-action="click->field-edit#edit"
                 class="cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 px-1 rounded block -mx-1">
             <%= @issue.priority.name %>
@@ -59,10 +59,10 @@
     <%# Assigned to %>
     <% unless @issue.disabled_core_fields.include?('assigned_to_id') %>
     <div class="attribute assigned-to"
-         <% if editable %>data-controller="field-edit" data-field-edit-issue-id-value="<%= @issue.id %>" data-field-edit-field-value="assigned_to_id"<% end %>>
+         <% if editable && @issue.safe_attribute?('assigned_to_id') %>data-controller="field-edit" data-field-edit-issue-id-value="<%= @issue.id %>" data-field-edit-field-value="assigned_to_id"<% end %>>
       <div class="label"><%= l(:field_assigned_to) %>:</div>
       <div class="value">
-        <% if editable %>
+        <% if editable && @issue.safe_attribute?('assigned_to_id') %>
           <span data-field-edit-target="display" data-action="click->field-edit#edit"
                 class="cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 px-1 rounded block -mx-1">
             <% if @issue.assigned_to %>
@@ -93,10 +93,10 @@
     <%# Category %>
     <% unless @issue.disabled_core_fields.include?('category_id') || (@issue.category.nil? && @issue.project.issue_categories.none?) %>
     <div class="attribute category"
-         <% if editable %>data-controller="field-edit" data-field-edit-issue-id-value="<%= @issue.id %>" data-field-edit-field-value="category_id"<% end %>>
+         <% if editable && @issue.safe_attribute?('category_id') %>data-controller="field-edit" data-field-edit-issue-id-value="<%= @issue.id %>" data-field-edit-field-value="category_id"<% end %>>
       <div class="label"><%= l(:field_category) %>:</div>
       <div class="value">
-        <% if editable %>
+        <% if editable && @issue.safe_attribute?('category_id') %>
           <span data-field-edit-target="display" data-action="click->field-edit#edit"
                 class="cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 px-1 rounded block -mx-1">
             <%= @issue.category ? @issue.category.name : '-' %>
@@ -122,10 +122,10 @@
     <%# Fixed version %>
     <% unless @issue.disabled_core_fields.include?('fixed_version_id') || (@issue.fixed_version.nil? && @issue.assignable_versions.none?) %>
     <div class="attribute fixed-version"
-         <% if editable %>data-controller="field-edit" data-field-edit-issue-id-value="<%= @issue.id %>" data-field-edit-field-value="fixed_version_id"<% end %>>
+         <% if editable && @issue.safe_attribute?('fixed_version_id') %>data-controller="field-edit" data-field-edit-issue-id-value="<%= @issue.id %>" data-field-edit-field-value="fixed_version_id"<% end %>>
       <div class="label"><%= l(:field_fixed_version) %>:</div>
       <div class="value w-auto! hover:w-full!">
-        <% if editable %>
+        <% if editable && @issue.safe_attribute?('fixed_version_id') %>
           <span data-field-edit-target="display" data-action="click->field-edit#edit"
                 class="cursor-pointer inline-flex text-[calc(12px*var(--font-scale,1))] w-auto items-center rounded px-2 py-0.5 text-xs font-medium border border-blue-200 text-blue-700 dark:border-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/30">
             <%= @issue.fixed_version ? @issue.fixed_version.name : '-' %>
@@ -151,10 +151,10 @@
     <%# Start date %>
     <% unless @issue.disabled_core_fields.include?('start_date') %>
     <div class="attribute start-date"
-         <% if editable %>data-controller="field-edit" data-field-edit-issue-id-value="<%= @issue.id %>" data-field-edit-field-value="start_date"<% end %>>
+         <% if editable && @issue.safe_attribute?('start_date') %>data-controller="field-edit" data-field-edit-issue-id-value="<%= @issue.id %>" data-field-edit-field-value="start_date"<% end %>>
       <div class="label"><%= l(:field_start_date) %>:</div>
       <div class="value">
-        <% if editable %>
+        <% if editable && @issue.safe_attribute?('start_date') %>
           <span data-field-edit-target="display" data-action="click->field-edit#edit"
                 class="cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 px-1 rounded block -mx-1">
             <%= format_date(@issue.start_date) || '-' %>
@@ -180,10 +180,10 @@
     <%# Due date %>
     <% unless @issue.disabled_core_fields.include?('due_date') %>
     <div class="attribute due-date"
-         <% if editable %>data-controller="field-edit" data-field-edit-issue-id-value="<%= @issue.id %>" data-field-edit-field-value="due_date"<% end %>>
+         <% if editable && @issue.safe_attribute?('due_date') %>data-controller="field-edit" data-field-edit-issue-id-value="<%= @issue.id %>" data-field-edit-field-value="due_date"<% end %>>
       <div class="label"><%= l(:field_due_date) %>:</div>
       <div class="value">
-        <% if editable %>
+        <% if editable && @issue.safe_attribute?('due_date') %>
           <span data-field-edit-target="display" data-action="click->field-edit#edit"
                 class="cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 px-1 rounded block -mx-1 <%= 'text-red-500! font-semibold' if @issue.overdue? %>">
             <%= format_date(@issue.due_date) || '-' %>
@@ -209,10 +209,10 @@
     <%# Done ratio %>
     <% unless @issue.disabled_core_fields.include?('done_ratio') %>
     <div class="attribute progress"
-         <% if editable %>data-controller="field-edit" data-field-edit-issue-id-value="<%= @issue.id %>" data-field-edit-field-value="done_ratio"<% end %>>
+         <% if editable && @issue.safe_attribute?('done_ratio') %>data-controller="field-edit" data-field-edit-issue-id-value="<%= @issue.id %>" data-field-edit-field-value="done_ratio"<% end %>>
       <div class="label"><%= l(:field_done_ratio) %>:</div>
       <div class="value">
-        <% if editable %>
+        <% if editable && @issue.safe_attribute?('done_ratio') %>
           <span data-field-edit-target="display" data-action="click->field-edit#edit"
                 class="cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 px-1 rounded block -mx-1">
             <%= progress_bar(@issue.done_ratio, :legend => "#{@issue.done_ratio}%") %>
@@ -237,10 +237,10 @@
     <%# Estimated hours %>
     <% unless @issue.disabled_core_fields.include?('estimated_hours') %>
     <div class="attribute estimated-hours"
-         <% if editable %>data-controller="field-edit" data-field-edit-issue-id-value="<%= @issue.id %>" data-field-edit-field-value="estimated_hours"<% end %>>
+         <% if editable && @issue.safe_attribute?('estimated_hours') %>data-controller="field-edit" data-field-edit-issue-id-value="<%= @issue.id %>" data-field-edit-field-value="estimated_hours"<% end %>>
       <div class="label"><%= l(:field_estimated_hours) %>:</div>
       <div class="value">
-        <% if editable %>
+        <% if editable && @issue.safe_attribute?('estimated_hours') %>
           <span data-field-edit-target="display" data-action="click->field-edit#edit"
                 class="cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 px-1 rounded block -mx-1">
             <%= issue_estimated_hours_details(@issue).presence || '-' %>

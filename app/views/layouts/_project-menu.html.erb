@@ -1,5 +1,12 @@
 <div class="flex items-center">
-  <%= render_project_jump_box %>
+  <% if local_assigns[:rail] %>
+    <%= link_to project_path(@project), class: 'app-side-menu__project', title: @project.name do %>
+      <%= project_logo_avatar(@project, 'w-6 h-6 mr-2 rounded-sm shrink-0') %>
+      <span class="font-normal text-xs line-clamp-2"><%= @project.name %></span>
+    <% end %>
+  <% else %>
+    <%= render_project_jump_box %>
+  <% end %>
 </div>
 <% if display_main_menu?(@project) && @project && @project.id %>
   <div id="project-menu" class="flex items-center ">

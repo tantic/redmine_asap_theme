@@ -1,5 +1,24 @@
-<% board_issue_count = query.issue_count %>
-<% board_issues = query.issues(include: [:assigned_to, :tracker, :priority, :category, :fixed_version, :parent]) %>
+<% is_grouped = query.grouped? %>
+<% board_column_type = query.respond_to?(:board_column_type) ? query.board_column_type : 'status' %>
+<% if is_grouped
+     # Grouped: counts per (group, column) only, cards are loaded per cell when scrolled into view
+     group_counts = BoardPager.group_counts(query, board_column_type)
+     col_counts   = group_counts.each_with_object(Hash.new(0)) { |((_, c), n), h| h[c] += n }
+     group_totals = group_counts.each_with_object(Hash.new(0)) { |((g, _), n), h| h[g] += n }
+     board_issue_count = col_counts.values.sum
+     board_issues     = []
+     used_status_ids  = col_counts.keys.compact
+     used_version_ids = col_counts.keys.compact
+     has_no_version   = col_counts.key?(nil)
+   else
+     # Not grouped: only counts here, the cards are loaded per column page (BoardPager)
+     col_counts       = BoardPager.counts(query, board_column_type)
+     board_issue_count = col_counts.values.sum
+     board_issues     = []
+     used_status_ids  = col_counts.keys.compact
+     used_version_ids = col_counts.keys.compact
+     has_no_version   = col_counts.key?(nil)
+   end %>
 <% cl_badge = {}
    if defined?(Checklist)
      _ids    = board_issues.map(&:id)
@@ -7,8 +26,18 @@
      _done   = Checklist.where(issue_id: _ids, is_section: false, is_done: true).group(:issue_id).count
      _totals.each { |id, t| cl_badge[id] = { label: "#{_done[id].to_i}/#{t}", done: _done[id].to_i == t } }
    end %>
-<% is_grouped = query.grouped? %>
-<% board_column_type = query.respond_to?(:board_column_type) ? query.board_column_type : 'status' %>
+<% card_info = BoardCardInfo.for(board_issues.map(&:id)) %>
+<% wip_limits = BoardWipLimit.for(project, board_column_type) %>
+<% quick_trackers = project ? Issue.allowed_target_trackers(project, User.current).to_a : [] %>
+<% all_columns = params[:all_columns] == '1' %>
+<%# Statuses a new issue may start with, per tracker (workflow) %>
+<% tracker_statuses = quick_trackers.to_h do |t|
+     i = Issue.new(project: project, author: User.current)
+     i.tracker = t
+     [t.id, i.new_statuses_allowed_to(User.current).map(&:id)]
+   end %>
+<% can_set_wip = project && User.current.allowed_to?(:edit_project, project) %>
+<% can_quick_add = project && User.current.allowed_to?(:add_issues, project) %>
 <% group_field_map = {
      'fixed_version' => 'fixed_version_id',
      'category'      => 'category_id',
@@ -28,12 +57,12 @@
                          .select { |v| query.board_version_ids.include?(v.id) }
                          .sort_by { |v| [v.effective_date.to_s, v.name] }
      else
-       used_version_ids = board_issues.map(&:fixed_version_id).compact.uniq
        board_columns = project_versions
                          .select { |v| used_version_ids.include?(v.id) }
                          .sort_by { |v| [v.effective_date.to_s, v.name] }
      end
-     board_columns = [nil] + board_columns if board_issues.any? { |i| i.fixed_version_id.nil? }
+     board_columns = project_versions.sort_by { |v| [v.effective_date.to_s, v.name] } if all_columns
+     board_columns = [nil] + board_columns if has_no_version || all_columns
      col_id_for     = ->(col) { col&.id || 0 }
      col_name_for   = ->(col) { col ? col.name : l(:label_none) }
      col_issues_for = ->(col, issues) { issues.select { |i| i.fixed_version_id == col&.id } }
@@ -42,9 +71,9 @@
      if query.respond_to?(:board_status_ids) && query.board_status_ids.present?
        board_columns = IssueStatus.where(id: query.board_status_ids).sort_by(&:position)
      else
-       used_status_ids = board_issues.map(&:status_id).uniq
        board_columns = IssueStatus.where(id: used_status_ids).sort_by(&:position)
      end
+     board_columns = IssueStatus.sorted.to_a if all_columns
      col_id_for     = ->(col) { col.id }
      col_name_for   = ->(col) { col.name }
      col_issues_for = ->(col, issues) { issues.select { |i| i.status_id == col.id } }
@@ -52,14 +81,23 @@
    end %>
 
 <% if is_grouped
-     grouped_issues = board_issues.group_by { |i| query.group_by_column.value(i) }
-                                  .sort_by { |v, _| [v.nil? ? 1 : 0, v.is_a?(Issue) ? v.id.to_i : (v.respond_to?(:position) ? v.position.to_i : v.to_s)] }
+     groups = BoardPager.group_reps(query).map { |k, rep| [k, query.group_by_column.value(rep)] }
+                        .sort_by { |_, v| [v.nil? ? 1 : 0, v.is_a?(Issue) ? v.id.to_i : (v.respond_to?(:position) ? v.position.to_i : v.to_s)] }
    end %>
-<% pos_map = project ? BoardCardPosition.positions_for(board_issues.map(&:id), project.id, board_column_type) : {} %>
 
-<% if board_issue_count > 1000 %>
-  <div class="flash warning"><%= l(:warning_board_too_many_issues, count: board_issue_count) %></div>
-<% end %>
+<div class="board-wrap">
+<button type="button" class="board-fs-exit" data-fullscreen title="Quitter le plein écran">
+  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+</button>
+<div class="board-toolbar" data-current-user-id="<%= User.current.id %>">
+  <input type="search" class="board-filter__q" placeholder="Filtrer les cartes..." autocomplete="off">
+  <% if User.current.logged? %>
+    <button type="button" class="board-chip" data-filter="mine">Mes demandes</button>
+  <% end %>
+  <button type="button" class="board-chip" data-filter="overdue">En retard</button>
+  <button type="button" class="board-chip" data-filter="blocked">Bloquées</button>
+  <span class="board-filter__count"></span>
+</div>
 <%= form_tag({}, data: {cm_url: issues_context_menu_path}) do %>
   <%= hidden_field_tag 'back_url', url_for(params: request.query_parameters), id: nil %>
 
@@ -71,10 +109,10 @@
       <div class="board-grouped__inner">
       <div class="board-grouped__col-headers">
         <% board_columns.each do |col| %>
-          <div class="board-grouped__col-header"><%= col_name_for.(col) %></div>
+          <div class="board-grouped__col-header" data-position="<%= board_column_type == 'status' ? col.position : 0 %>"><%= col_name_for.(col) %></div>
         <% end %>
       </div>
-      <% grouped_issues.each do |group_value, group_issues| %>
+      <% groups.each do |gkey, group_value| %>
         <% group_label = if group_value.is_a?(Issue)
                            group_value.subject
                          elsif group_value.respond_to?(:name)
@@ -84,21 +122,21 @@
                          end
            group_label = l(:label_none) if group_label.blank?
            group_tooltip = group_value.is_a?(Issue) ? "##{group_value.id} - #{group_value.subject}" : group_label %>
-        <div class="board-grouped__row" data-group-id="<%= group_value.respond_to?(:id) ? group_value.id.to_s : '' %>">
+        <div class="board-grouped__row" data-group-key="<%= gkey.nil? ? BoardPager::NIL_KEY : gkey %>" data-total="<%= group_totals[gkey] %>" data-group-id="<%= group_value.respond_to?(:id) ? group_value.id.to_s : '' %>">
           <div class="board-grouped__group-header" data-action="click->board#toggleGroup" title="<%= group_tooltip %>">
             <svg class="board-grouped__chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
             <span class="board-grouped__group-name"><%= group_label %></span>
-            <span class="board-grouped__group-count"><%= group_issues.size %></span>
+            <span class="board-grouped__group-count"><%= group_totals[gkey] %></span>
           </div>
           <div class="board-grouped__columns-row">
             <% board_columns.each do |col| %>
-              <div class="board-column board-column--cell" data-column-id="<%= col_id_for.(col) %>">
+              <div class="board-column board-column--cell" data-column-id="<%= col_id_for.(col) %>" data-position="<%= board_column_type == 'status' ? col.position : 0 %>">
                 <div class="board-column__cards"
                      data-action="dragover->board#dragover dragleave->board#dragleave drop->board#drop">
-                  <% col_issues_for.(col, group_issues)
-                                    .sort_by { |i| pos_map[[i.id, col_id_for.(col)]]&.position || Float::INFINITY }
-                                    .each do |issue| %>
-                    <%= render partial: 'issues/board_card', locals: { issue: issue, cl_badge: cl_badge } %>
+                  <% if group_counts[[gkey, board_column_type == 'version' ? col&.id : col.id]].to_i > 0 %>
+                    <div class="board-more" data-board-more data-offset="0"
+                         data-column-id="<%= col_id_for.(col) %>"
+                         data-group-key="<%= gkey.nil? ? BoardPager::NIL_KEY : gkey %>">Chargement...</div>
                   <% end %>
                 </div>
               </div>
@@ -113,13 +151,22 @@
          data-project-id="<%= project&.id %>"
          data-column-type="<%= board_column_type %>">
       <% board_columns.each do |col| %>
-        <% col_issues = col_issues_for.(col, board_issues) %>
-        <% sorted = col_issues.sort_by { |i| pos_map[[i.id, col_id_for.(col)]]&.position || Float::INFINITY } %>
-        <div class="board-column" data-column-id="<%= col_id_for.(col) %>">
+        <% col_total = col_counts[board_column_type == 'version' ? col&.id : col.id].to_i %>
+        <% page_issues, page_more = BoardPager.page(query, project, board_column_type, col_id_for.(col)) %>
+        <% wip = wip_limits[col_id_for.(col)] %>
+        <div class="board-column" data-column-id="<%= col_id_for.(col) %>" data-position="<%= board_column_type == 'status' ? col.position : 0 %>" data-total="<%= col_total %>"<%= " data-wip=#{wip}".html_safe if wip %>>
           <div class="board-column__header">
+            <button type="button" class="board-column__fold" data-action="click->board#toggleColumn" title="Replier la colonne">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+            </button>
             <span class="board-column__title"><%= col_name_for.(col) %></span>
             <div class="flex items-center gap-1.5">
-              <span class="board-column__count"><%= col_issues.count %></span>
+              <span class="board-column__count<%= ' is-over' if wip && col_total > wip %>"><%= wip ? "#{col_total}/#{wip}" : col_total %></span>
+              <% if can_set_wip %>
+                <button type="button" class="board-column__add" data-action="click->board#setWip" title="Limite de travail en cours (WIP)">
+                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              <% end %>
               <% if project %>
                 <a href="<%= _new_project_issue_path(project, issue: new_issue_params.(col)) %>"
                    class="board-column__add"
@@ -130,12 +177,28 @@
           </div>
           <div class="board-column__cards"
                data-action="dragover->board#dragover dragleave->board#dragleave drop->board#drop">
-            <% sorted.each do |issue| %>
-              <%= render partial: 'issues/board_card', locals: { issue: issue, cl_badge: cl_badge } %>
-            <% end %>
+            <%= render partial: 'issues/board_cards',
+                       locals: { issues: page_issues, more: page_more, offset: page_issues.size, column_id: col_id_for.(col) } %>
           </div>
+          <%# Only the trackers the workflow lets start in this column's status %>
+          <% col_trackers = board_column_type == 'status' ? quick_trackers.select { |t| tracker_statuses[t.id].include?(col.id) } : quick_trackers %>
+          <% if can_quick_add && col_trackers.any? %>
+            <div class="board-column__quick">
+              <% if col_trackers.size > 1 %>
+                <select class="board-quick-tracker" title="Tracker de la nouvelle demande">
+                  <option value="">Auto</option>
+                  <% col_trackers.each do |t| %><option value="<%= t.id %>"><%= t.name %></option><% end %>
+                </select>
+              <% end %>
+              <input type="text" placeholder="+ Ajouter une demande" autocomplete="off"
+                     data-action="keydown->board#quickAdd">
+            </div>
+          <% elsif can_quick_add %>
+            <div class="board-column__quick-off" title="Le workflow ne permet pas de créer une demande directement dans ce statut">Création directe impossible</div>
+          <% end %>
         </div>
       <% end %>
     </div>
   <% end %>
 <% end %>
+</div>

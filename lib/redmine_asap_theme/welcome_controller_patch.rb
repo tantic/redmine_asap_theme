@@ -131,7 +131,7 @@ module RedmineAsapTheme
     end
 
     def project
-      @project = Project.find_by_id(params[:id])
+      @project = Project.visible.find(params[:id])
       base = Issue.open
                   .where(project_id: @project.id, assigned_to: User.current.id)
                   .includes(:tracker, :status, :priority)

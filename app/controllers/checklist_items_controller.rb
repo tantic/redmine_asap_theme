@@ -66,6 +66,8 @@ class ChecklistItemsController < ApplicationController
 
   def find_item
     @item = Checklist.find(params[:id])
+    return render(json: { error: 'Not found' }, status: :not_found) unless @item.issue.visible?
+
     @project = @item.issue.project
   rescue ActiveRecord::RecordNotFound
     render json: { error: 'Not found' }, status: :not_found

@@ -13,3 +13,12 @@
   </div>
 </fieldset>
 
+<fieldset class="box">
+  <legend><%= l(:label_calendar) %></legend>
+  <div class="tabular settings">
+    <p>
+      <%= label_tag :project_calendar, l(:label_asap_calendar_setting) %>
+      <%= check_box_tag "settings[project_calendar]", true, @settings['project_calendar'].to_s == 'true' %>
+    </p>
+  </div>
+</fieldset>

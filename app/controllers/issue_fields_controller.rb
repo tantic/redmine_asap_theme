@@ -8,7 +8,7 @@ class IssueFieldsController < ApplicationController
   ALLOWED_FIELDS = %w[
     subject status_id priority_id assigned_to_id fixed_version_id
     category_id due_date start_date done_ratio estimated_hours description
-    parent_issue_id
+    parent_issue_id tracker_id
   ].freeze
 
   def update
@@ -28,6 +28,7 @@ class IssueFieldsController < ApplicationController
     end
 
     @issue.init_journal(User.current)
+    return render_forbidden_field unless AsapInlineIssueUpdate.assign(@issue, field, params[:value])
 
     if params[:attachments].present?
       att_hash = {}
@@ -37,7 +38,7 @@ class IssueFieldsController < ApplicationController
       @issue.save_attachments(att_hash) if att_hash.any?
     end
 
-    if @issue.update(field => params[:value])
+    if @issue.save
       AsapNotification.create_for_issue_update(@issue, @issue.current_journal) rescue nil
       response_data = { success: true, rendered_html: render_field_html(field),
                         lock_version: @issue.lock_version,
@@ -85,6 +86,11 @@ class IssueFieldsController < ApplicationController
     end
   end
 
+  def render_forbidden_field
+    message = 'Modification non autorisée'
+    render json: { error: message, errors: [message] }, status: :forbidden
+  end
+
   def update_custom_field(field)
     cf_id = field.sub('cf_', '').to_i
     cf = @issue.editable_custom_field_values.map(&:custom_field).find { |c| c.id == cf_id }
@@ -93,7 +99,9 @@ class IssueFieldsController < ApplicationController
       return
     end
     @issue.init_journal(User.current)
-    if @issue.update(custom_field_values: { cf_id.to_s => params[:value] })
+    return render_forbidden_field unless AsapInlineIssueUpdate.assign(@issue, field, params[:value])
+
+    if @issue.save
       cf_value = @issue.custom_value_for(cf)
       render json: { success: true, rendered_html: view_context.format_object(cf_value),
                      lock_version: @issue.lock_version,
@@ -108,6 +116,8 @@ class IssueFieldsController < ApplicationController
       render json: { error: 'Module agile non activé' }, status: :unprocessable_entity
       return
     end
+
+    return render_forbidden_field if field == 'agile_story_points' && !@issue.attributes_editable?
 
     agile_data = @issue.agile_data || @issue.build_agile_data
 
@@ -139,6 +149,7 @@ class IssueFieldsController < ApplicationController
   def render_field_html(field)
     case field
     when 'subject'          then @issue.subject
+    when 'tracker_id'       then @issue.tracker.name
     when 'status_id'        then @issue.status.name
     when 'priority_id'      then @issue.priority.name
     when 'assigned_to_id'   then @issue.assigned_to&.name || '-'

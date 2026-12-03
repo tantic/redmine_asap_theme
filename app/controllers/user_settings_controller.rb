@@ -44,6 +44,9 @@ class UserSettingsController < ApplicationController
       if params[:pref].key?(:board_view_enabled)
         @user.pref[:board_view_enabled] = params[:pref][:board_view_enabled].to_s == '1' ? '1' : '0'
       end
+      if params[:pref].key?(:nav_layout)
+        @user.pref[:nav_layout] = params[:pref][:nav_layout].to_s == 'left' ? 'left' : 'top'
+      end
       if params[:pref].key?(:inapp_notifications_enabled)
         @user.pref[:inapp_notifications_enabled] = params[:pref][:inapp_notifications_enabled].to_s == '1' ? '1' : '0'
       end
@@ -55,12 +58,23 @@ class UserSettingsController < ApplicationController
     end
   end
 
-  ALLOWED_PREF_KEYS = %w[keyboard_shortcuts_enabled issue_panel_beta bold_assigned_to_me board_view_enabled inapp_notifications_enabled].freeze
+  ALLOWED_PREF_KEYS = %w[keyboard_shortcuts_enabled issue_panel_beta bold_assigned_to_me board_view_enabled inapp_notifications_enabled relation_list_view panel_hide_empty comments_reverse calendar_view calendar_weekends].freeze
+  # Keys holding a choice rather than a yes/no
+  PREF_CHOICES = { 'calendar_view' => %w[month week] }.freeze
 
   def update_pref
     key = params[:key].to_s
     return head :forbidden unless ALLOWED_PREF_KEYS.include?(key)
-    User.current.pref[key.to_sym] = params[:value].to_s == '1' ? '1' : '0'
+    if key == 'comments_reverse'
+      # Redmine's own preference, shared with the full issue page
+      User.current.pref.comments_sorting = params[:value].to_s == '1' ? 'desc' : 'asc'
+    elsif PREF_CHOICES.key?(key)
+      return head :unprocessable_entity unless PREF_CHOICES[key].include?(params[:value].to_s)
+
+      User.current.pref[key.to_sym] = params[:value].to_s
+    else
+      User.current.pref[key.to_sym] = params[:value].to_s == '1' ? '1' : '0'
+    end
     User.current.pref.save
     head :ok
   end

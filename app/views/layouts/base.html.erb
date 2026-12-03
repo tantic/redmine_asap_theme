@@ -1,5 +1,6 @@
+<% nav_left = User.current.logged? && User.current.pref[:nav_layout].to_s == 'left' && controller_name != 'account' -%>
 <!DOCTYPE html>
-<html lang="<%= current_language %>" class="<%= User.current.pref[:theme] %> <%= User.current.pref[:font_size].present? ? "font-size-#{User.current.pref[:font_size]}" : 'font-size-md' %> <%= User.current.logged? && User.current.pref[:bold_assigned_to_me].to_s != '0' ? 'bold-assigned' : '' %>">
+<html lang="<%= current_language %>" class="<%= User.current.pref[:theme] %> <%= User.current.pref[:font_size].present? ? "font-size-#{User.current.pref[:font_size]}" : 'font-size-md' %> <%= User.current.logged? && User.current.pref[:bold_assigned_to_me].to_s != '0' ? 'bold-assigned' : '' %><%= ' layout-left' if nav_left %><%= ' side-none' if nav_left && !(@project && @project.id) %>">
 <head>
 <meta charset="utf-8">
 <title><%= html_title %></title>
@@ -29,6 +30,7 @@
 <% end %>
 
 <%= stylesheet_link_tag "application.css", :plugin => 'redmine_asap_theme' %>
+<% if nav_left %><script>try{if(localStorage.getItem('asap_side_collapsed')==='1')document.documentElement.classList.add('side-collapsed')}catch(e){}</script><% end %>
 </head>
 <body  data-controller="application keyboard-shortcuts" data-application-myaccount-value="<%= show_settings_path(User.current) %>" data-application-about-value="<%= show_about_path() %>" class="<%= body_css_classes %> dark:bg-slate-900 <%= controller_name == 'account' ? 'h-full':'' %>" data-text-formatting="<%= Setting.text_formatting %>" data-issue-panel-beta="<%= User.current.logged? && User.current.pref[:issue_panel_beta].to_s == '1' ? 'true' : 'false' %>" data-turbo-panel-only="<%= (_turbo_panel && !_turbo_enabled) ? 'true' : 'false' %>" data-keyboard-shortcuts-enabled="<%= User.current.logged? && User.current.pref[:keyboard_shortcuts_enabled].to_s != '0' ? 'true' : 'false' %>">
 
@@ -79,6 +81,10 @@
 
     </div>
 
+    <% if nav_left %>
+      <%= render "layouts/sidebar_left" %>
+      <div class="app-mobile-top">
+    <% end %>
     <% if User.current.logged? || !Setting.login_required? %>
       <%= render "layouts/navbar" %>
     <% end %>
@@ -94,6 +100,7 @@
         </div>
     </nav>
     <% end %>
+    <% if nav_left %></div><% end %>
     <div id="main" class="<%= sidebar_content? ? 'collapsiblesidebar' : 'nosidebar' %> <%= display_main_menu?(@project) ? '' : '-mt-2 lg:mt-14' %>">
       <%= javascript_tag "$('#main.collapsiblesidebar').collapsibleSidebar();" if sidebar_content? %>
         <div id="sidebar">

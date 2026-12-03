@@ -4,7 +4,7 @@ Redmine::Plugin.register :redmine_asap_theme do
   name 'Redmine Asap Theme plugin'
   author 'DGAC/DSNA - Tantic'
   description 'UX/UI based on Tailwindcss'
-  version '2.4.0'
+  version '2.5.0'
   url 'https://github.com/tantic/redmine_asap_theme'
   author_url 'https://github.com/tantic'
 
@@ -32,6 +32,7 @@ Dir.glob(patch_path).each do |file|
   require file
 end
 
+require File.join(lib_dir, 'menu_icons.rb')
 rat_helpers = File.join(lib_dir, 'helpers.rb')
 require rat_helpers
 

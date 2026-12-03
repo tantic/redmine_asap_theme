@@ -1,0 +1,15 @@
+<%# Cards of one column page + the "load more" sentinel. Locals: issues, more, offset, column_id, group_key (optional) %>
+<% ids = issues.map(&:id)
+   cl_badge = {}
+   if defined?(Checklist) && ids.any?
+     totals = Checklist.where(issue_id: ids, is_section: false).group(:issue_id).count
+     dones  = Checklist.where(issue_id: ids, is_section: false, is_done: true).group(:issue_id).count
+     totals.each { |id, t| cl_badge[id] = { label: "#{dones[id].to_i}/#{t}", done: dones[id].to_i == t } }
+   end
+   card_info = BoardCardInfo.for(ids) %>
+<% issues.each do |issue| %>
+  <%= render partial: 'issues/board_card', locals: { issue: issue, cl_badge: cl_badge, info: card_info[issue.id] } %>
+<% end %>
+<% if more %>
+  <div class="board-more" data-board-more data-column-id="<%= column_id %>" data-offset="<%= offset %>"<%= " data-group-key=#{group_key}".html_safe if local_assigns[:group_key] %>>Chargement...</div>
+<% end %>

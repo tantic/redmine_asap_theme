@@ -1,0 +1,43 @@
+<%
+  new_url  = @project && @project.id ? new_project_issue_path(@project) : new_issue_path
+  new_current  = controller_name == 'issues' && %w[new create].include?(action_name)
+  can_edit_project = @project && @project.id && User.current.allowed_to?(:edit_project, @project)
+  logo_colors = { '--logo-bg' => 'redmine_asap_colors_logo_bg', '--logo-bg-hover' => 'redmine_asap_colors_logo_bg_hover' }
+                .filter_map { |var, key| (color = Setting.plugin_redmine_asap_theme[key].presence) && "#{var}:#{color}" }.join(';')
+%>
+<aside id="main-navbar" class="app-rail" style="background-color:#2347E0">
+  <%= link_to home_path, title: Setting.app_title, class: 'app-rail__logo', style: logo_colors do %>
+    <%= image_tag 'redmine_white.svg', plugin: 'redmine_asap_theme', class: 'w-10 h-10 max-w-none' %>
+  <% end %>
+  <%= link_to new_url, title: l(:label_issue_new), class: 'app-rail__btn' + (new_current ? ' is-current' : '') do %>
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+  <% end %>
+  <% if User.current.logged? || !Setting.login_required? %>
+    <%= render "layouts/rail-projects" %>
+  <% end %>
+  <%= render "layouts/navbar-right-menu", rail: true %>
+</aside>
+
+<% if @project && @project.id %>
+<aside class="app-side-menu">
+  <div class="app-side-menu__head"><%= render "layouts/project-menu", rail: true %></div>
+  <nav id="side-menu" class="app-side-menu__nav"><%= RedmineAsapTheme::MenuIcons.decorate(render_main_menu(@project)) %></nav>
+  <div class="app-side-menu__foot">
+    <% if can_edit_project %>
+      <%= link_to({controller: 'projects', action: 'settings', id: @project}) do %>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>
+        <span class="menu-label"><%= l(:label_settings) %></span>
+      <% end %>
+    <% end %>
+    <button type="button" class="app-side-collapse" onclick="document.documentElement.classList.add('side-collapsed');try{localStorage.setItem('asap_side_collapsed','1')}catch(e){}">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 4v16"/></svg>
+      <span class="menu-label"><%= l(:label_side_menu_collapse) %></span>
+    </button>
+    <button type="button" class="app-side-expand" title="<%= l(:label_side_menu_expand) %>" aria-label="<%= l(:label_side_menu_expand) %>"
+            onclick="document.documentElement.classList.remove('side-collapsed');try{localStorage.setItem('asap_side_collapsed','0')}catch(e){}">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 4v16M13 9l3 3-3 3"/></svg>
+    </button>
+  </div>
+</aside>
+<script>document.addEventListener('click',function(e){if(!e.target.closest('.app-side-menu__nav li'))document.querySelectorAll('.app-side-menu__nav .menu-children.visible').forEach(function(m){m.classList.remove('visible')})})</script>
+<% end %>

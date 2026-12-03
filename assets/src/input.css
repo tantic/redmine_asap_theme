@@ -23,6 +23,11 @@
 @plugin "@tailwindcss/aspect-ratio";
 @plugin "@tailwindcss/typography";
 
+/* Third-party code and the plain calendar stylesheet must not generate utilities */
+@source not "../javascripts/vendor";
+@source not "../stylesheets/vendor";
+@source not "../stylesheets/asap_calendar.css";
+@source not "../javascripts/controllers/asap_calendar_controller.js";
 @source  "../../app/views/**/*.html.erb";
 @source  "../../lib/redmine_asap_theme/*.rb";
 @source  "../../../redmine_asap_user_features/app/views/**/*.html.erb";

@@ -1,0 +1,95 @@
+<%
+  fixed = version.visible_fixed_issues
+  total = fixed.count
+  issues = @issues_by_version[version].to_a
+  closed, open = issues.partition(&:closed?)
+  hidden = total - issues.size
+  empty = total == 0 && version.description.blank? && version.wiki_page.nil? && version.custom_field_values.all? { |v| v.value.blank? }
+  target = shared_ids.include?(version.id) ? @project : version.project
+  can_add = version.open? && User.current.allowed_to?(:add_issues, target)
+
+  date_state, date_text =
+    if version.effective_date.nil?
+      ['none', l(:label_rm_no_date)]
+    elsif version.completed?
+      ['none', format_date(version.effective_date)]
+    else
+      state = if version.effective_date < today then 'late'
+              elsif version.effective_date - today <= 14 then 'soon'
+              else 'none'
+              end
+      [state, due_date_distance_in_words(version.effective_date)]
+    end
+%>
+<%= content_tag(empty ? 'div' : 'details', class: ['rm-version', ('rm-version--empty' if empty), version.css_classes],
+                data: { version_id: version.id }, open: (!empty && opened) || nil) do %>
+  <%= content_tag(empty ? 'div' : 'summary', class: 'rm-head') do %>
+    <span class="rm-title">
+      <%= link_to_version version, :name => version_anchor(version) %>
+      <% unless version.open? %><span class="badge badge-status-<%= version.status %>"><%= l("version_status_#{version.status}") %></span><% end %>
+      <span class="rm-date rm-date--<%= date_state %>"><%= date_text %></span>
+      <% if version.effective_date && !version.completed? %><span class="rm-muted"><%= format_date(version.effective_date) %></span><% end %>
+    </span>
+    <% if total > 0 %>
+      <span class="rm-progress">
+        <span class="rm-bar" title="<%= l(:label_closed_issues_plural) %> : <%= fixed.closed_percent.to_i %>% / <%= l(:field_done_ratio) %> : <%= fixed.completed_percent.to_i %>%">
+          <span class="rm-bar__done" style="width:<%= fixed.completed_percent.to_i %>%"></span>
+          <span class="rm-bar__closed" style="width:<%= fixed.closed_percent.to_i %>%"></span>
+        </span>
+        <span class="rm-counts">
+          <%= link_to_if fixed.closed_count > 0, l(:label_x_closed_issues_abbr, :count => fixed.closed_count), version_filtered_issues_path(version, :status_id => 'c') %> ·
+          <%= link_to_if fixed.open_count > 0, l(:label_x_open_issues_abbr, :count => fixed.open_count), version_filtered_issues_path(version, :status_id => 'o') %> ·
+          <%= l(:label_rm_done, done: fixed.completed_percent.to_i) %>
+        </span>
+      </span>
+    <% else %>
+      <span class="rm-muted"><%= l(:label_roadmap_no_issues) %></span>
+    <% end %>
+    <span class="rm-actions">
+      <%= link_to "+ #{l(:label_rm_new_issue)}", new_project_issue_path(target, issue: { fixed_version_id: version.id }), class: 'new-issue rm-btn' if can_add %>
+      <% if total > 0 && target.module_enabled?(:gantt) && User.current.allowed_to?(:view_gantt, target) %>
+        <%= link_to l(:label_gantt), project_gantt_path(target, set_filter: 1, f: ['fixed_version_id'], op: { fixed_version_id: '=' }, v: { fixed_version_id: [version.id] }, pilot_grouping: 'fixed_version'),
+                    class: 'rm-btn', title: l(:label_rm_gantt) %>
+      <% end %>
+      <%= link_to sprite_icon('edit', l(:button_edit), icon_only: true), edit_version_path(version), title: l(:button_edit), class: 'rm-btn' if User.current.allowed_to?(:manage_versions, version.project) %>
+    </span>
+  <% end %>
+
+  <% unless empty %>
+    <div class="rm-body">
+      <% if version.description.present? %><p class="rm-muted"><%= version.description %></p><% end %>
+      <% if version.custom_field_values.any? { |v| v.value.present? } %>
+        <ul>
+          <% render_custom_field_values(version) do |custom_field, formatted| %>
+            <li><span class="label"><%= custom_field.name %>:</span> <%= formatted %></li>
+          <% end %>
+        </ul>
+      <% end %>
+      <%= render(:partial => "wiki/content", :locals => {:content => version.wiki_page.content}) if version.wiki_page %>
+
+      <% if issues.any? %>
+        <% if lazy && !opened %>
+          <div class="rm-lazy rm-muted" data-url="<%= project_roadmap_path(@project, request.query_parameters.merge(roadmap_version: version.id)) %>"><%= l(:label_loading) %></div>
+        <% else %>
+          <%= render 'versions/roadmap_issues', issues: issues %>
+        <% end %>
+      <% end %>
+
+      <div class="rm-foot">
+        <% if closed.any? %>
+          <button type="button" class="rm-btn rm-toggle-closed" data-show="<%= l(:label_rm_show_closed, count: closed.size) %>" data-hide="<%= l(:label_rm_hide_closed) %>"><%= l(:label_rm_show_closed, count: closed.size) %></button>
+        <% end %>
+        <% if hidden > 0 %>
+          <% filtered = (@trackers.map { |t| t.id.to_s } - @selected_tracker_ids.map(&:to_s)).any? || (!@with_subprojects && @project.descendants.any?) %>
+          <% if filtered %>
+            <%# ticks the boxes of the right panel: one filter for the whole roadmap %>
+            <%= link_to l(:label_rm_hidden, count: hidden), project_roadmap_path(@project, tracker_ids: @trackers.map(&:id), with_subprojects: 1, completed: params[:completed], anchor: version_anchor(version)), class: 'rm-muted' %>
+          <% else %>
+            <%= link_to l(:label_rm_hidden_list, count: hidden), version_filtered_issues_path(version, :status_id => '*'), class: 'rm-muted' %>
+          <% end %>
+        <% end %>
+      </div>
+      <%= call_hook :view_projects_roadmap_version_bottom, :version => version %>
+    </div>
+  <% end %>
+<% end %>

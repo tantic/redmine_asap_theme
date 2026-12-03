@@ -1,0 +1,17 @@
+<% link = local_assigns[:link] %>
+<div class="rmap-card<%= ' is-closed' if node.closed? %><%= ' is-blocker' if local_assigns[:blocker] %>">
+  <a href="<%= issue_path(node) %>" class="rmap-card__link" data-action="click->relation-map#open" title="<%= node.subject %>">
+    <span class="rmap-card__top">
+      <span class="rmap-card__tracker" style="background-color:<%= node.tracker.bg_color %>;color:<%= node.tracker.text_color %>"><%= node.tracker.name %> #<%= node.id %></span>
+      <span class="rmap-card__status"><i style="background-color:<%= node.status.bg_color.presence || '#9ca3af' %>"></i><%= node.status.name %></span>
+    </span>
+    <span class="rmap-card__subject"><%= node.subject %></span>
+  </a>
+  <% if link %>
+    <span class="rmap-card__type"><%= link.label %></span>
+    <% if link.relation.deletable? %>
+      <button type="button" class="rmap-card__remove" title="<%= l(:label_relation_delete) %>"
+              data-action="click->relation-map#remove" data-relation-id="<%= link.relation.id %>">&times;</button>
+    <% end %>
+  <% end %>
+</div>

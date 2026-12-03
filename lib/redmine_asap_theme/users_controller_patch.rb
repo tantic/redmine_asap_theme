@@ -21,6 +21,8 @@ module RedmineAsapTheme
 
 		def save_avatar
 			@user = User.find(params[:id])
+			return deny_access unless User.current.admin? || @user == User.current
+
 			begin
 				save_or_delete # see the LocalAvatars module
 			rescue

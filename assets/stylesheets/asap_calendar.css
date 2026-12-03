@@ -1,0 +1,99 @@
+/* Calendar page (plain CSS, loaded only there; FullCalendar uses its own class names) */
+.asap-calendar__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.asap-calendar__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 8px 0; }
+.asap-calendar__bar h3 { margin: 0; font-size: 18px; font-weight: 600; }
+.asap-calendar__bar h3::first-letter { text-transform: uppercase; }
+.asap-calendar__nav, .asap-calendar__options { display: flex; align-items: center; gap: 6px; }
+.asap-calendar__options { gap: 14px; font-size: 13px; }
+.asap-calendar__options label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; margin: 0; }
+.asap-calendar__options input[type="month"] { padding: 3px 8px; font-size: 13px; border: 1px solid #d1d5db; border-radius: 8px; background: transparent; color: inherit; }
+.asap-calendar__nav button { min-width: 32px; padding: 4px 12px; font-size: 13px; line-height: 20px; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; color: #1f2937; cursor: pointer; }
+.asap-calendar__nav button:hover { background: #f3f4f6; }
+.asap-calendar__message { color: #b45309; }
+/* Floating, so that a message never moves the grid under the pointer */
+.asap-calendar__notice { position: fixed; z-index: 1002; left: 50%; bottom: 24px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 9px 16px; border: 1px solid #bbf7d0; border-radius: 10px; background: #f0fdf4; color: #15803d; box-shadow: 0 10px 28px #0f172a33; font-size: 13px; }
+.asap-calendar__notice:empty { display: none; }
+.asap-calendar__notice a { font-weight: 600; text-decoration: underline; }
+.asap-calendar__notice.is-error { border-color: #fecaca; background: #fef2f2; color: #b91c1c; }
+.asap-calendar__notice button { margin-left: 4px; padding: 1px 10px; border: 1px solid currentColor; border-radius: 999px; background: transparent; color: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.asap-calendar__toggle { padding: 4px 12px; font-size: 13px; line-height: 20px; border: 1px solid #d1d5db; border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
+.asap-calendar__count { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: #2563eb; color: #fff; font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; }
+.asap-calendar__count[hidden] { display: none; }
+.asap-calendar__toggle[aria-expanded="true"] { border-color: #2563eb; background: #2563eb14; color: #2563eb; }
+.asap-calendar__tools > .asap-calendar__options { margin-left: auto; }
+.asap-calendar__tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 8px; }
+.asap-calendar__views { display: inline-flex; padding: 2px; gap: 2px; border-radius: 10px; background: #f3f4f6; }
+.asap-calendar__views button { padding: 3px 14px; font-size: 13px; line-height: 20px; border: 0; border-radius: 8px; background: transparent; color: #4b5563; cursor: pointer; }
+.asap-calendar__views button[aria-pressed="true"] { background: #fff; color: #1d4ed8; font-weight: 600; box-shadow: 0 1px 3px #0f172a26; }
+
+.dark .asap-calendar__views { background: #1f2937; }
+.dark .asap-calendar__views button { color: #d1d5db; }
+.dark .asap-calendar__views button[aria-pressed="true"] { background: #374151; color: #93c5fd; }
+
+.asap-calendar__body { display: flex; align-items: flex-start; gap: 12px; }
+.asap-calendar__grid { flex: 1; min-width: 0; }
+.asap-cal-undated { flex: none; width: 220px; max-height: 720px; display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; font-size: 13px; }
+.asap-cal-undated[hidden] { display: none; }
+.asap-cal-undated p { margin: 0; font-size: 12px; color: #6b7280; }
+.asap-cal-undated ul { margin: 0; padding: 0; list-style: none; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.asap-cal-undated__item { margin: 0; padding: 4px 8px; border: 1px solid #e5e7eb; border-left: 4px solid #64748b; border-radius: 6px; background: #fff; cursor: grab; user-select: none; }
+.asap-cal-undated__item a { color: inherit; text-decoration: none; }
+.asap-cal-undated__note { margin: 0; font-size: 12px; color: #6b7280; }
+
+.asap-cal-confirm { width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 64px); margin: auto; padding: 16px 18px; border: 1px solid #d1d5db; border-radius: 12px; background: #fff; color: #1f2937; box-shadow: 0 20px 48px #0f172a4d; font-size: 13px; }
+.asap-cal-confirm::backdrop { background: #0f172a66; }
+.asap-cal-confirm strong { font-size: 15px; }
+.asap-cal-confirm ul { max-height: 320px; overflow-y: auto; margin: 10px 0; padding: 0; list-style: none; }
+.asap-cal-confirm li { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 6px 0; border-top: 1px solid #e5e7eb; }
+.asap-cal-confirm li span { color: #6b7280; white-space: pre-wrap; }
+.asap-cal-confirm form > div { display: flex; justify-content: flex-end; gap: 8px; }
+.asap-cal-confirm button { padding: 5px 14px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; color: inherit; font-size: 13px; cursor: pointer; }
+.asap-cal-confirm button.is-primary { border-color: #2563eb; background: #2563eb; color: #fff; }
+
+.dark .asap-cal-undated, .dark .asap-cal-undated__item, .dark .asap-cal-confirm, .dark .asap-cal-confirm button:not(.is-primary) { background: #1f2937; border-color: #4b5563; color: #e5e7eb; }
+.dark .asap-calendar__notice { border-color: #166534; background: #052e16; color: #86efac; }
+.dark .asap-calendar__notice.is-error { border-color: #7f1d1d; background: #450a0a; color: #fecaca; }
+.asap-calendar__new, .asap-cal-quick button.is-primary { padding: 4px 12px; font-size: 13px; line-height: 20px; border: 1px solid #2563eb; border-radius: 8px; background: #2563eb; color: #fff; cursor: pointer; }
+#context-menu { z-index: 10000; }
+
+.asap-calendar { position: relative; }
+.asap-cal-quick { position: absolute; z-index: 1001; box-sizing: border-box; width: 340px; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 14px; border: 1px solid #d1d5db; border-radius: 12px; background: #fff; color: #1f2937; box-shadow: 0 12px 32px #0f172a33; font-size: 13px; }
+.asap-cal-quick[hidden] { display: none; }
+.asap-cal-quick__title { display: flex; align-items: center; justify-content: space-between; font-size: 14px; }
+.asap-cal-quick__title button { border: 0; background: none; color: inherit; font-size: 20px; line-height: 1; cursor: pointer; }
+.asap-cal-quick label { display: flex; flex-direction: column; gap: 3px; margin: 0; width: auto; float: none; text-align: left; font-size: 12px; font-weight: 500; }
+.asap-cal-quick label[hidden] { display: none; }
+.asap-cal-quick input, .asap-cal-quick select { box-sizing: border-box; width: 100%; margin: 0; padding: 5px 8px; border: 1px solid #d1d5db; border-radius: 8px; background-color: #fff; color: inherit; font-size: 13px; }
+.asap-cal-quick select { padding-right: 28px; }
+.asap-cal-quick__dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.asap-cal-quick__actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; }
+.asap-cal-quick__actions button:not(.is-primary) { padding: 0; border: 0; background: none; color: #2563eb; font-size: 13px; cursor: pointer; }
+.asap-cal-quick__errors { margin: 0; padding: 6px 10px; list-style: none; border-radius: 8px; background: #fef2f2; color: #b91c1c; }
+.dark .asap-cal-quick { background: #1f2937; border-color: #4b5563; color: #e5e7eb; }
+.dark .asap-cal-quick input, .dark .asap-cal-quick select { background-color: #111827; border-color: #4b5563; color-scheme: dark; }
+.dark .asap-cal-quick__actions button:not(.is-primary) { color: #93c5fd; }
+.dark .asap-cal-quick__errors { background: #450a0a; color: #fecaca; }
+
+/* The "+N" popover is created outside the grid: variables go on <body>, event styles have no ancestor */
+body.controller-calendars { --fc-classic-primary: #2563eb; --fc-classic-event: #64748b; --fc-classic-today: #2563eb14; }
+.asap-calendar__grid { font-size: 13px; }
+.asap-cal-off { background-color: var(--fc-classic-faint); }
+.asap-cal-holiday { --fc-classic-background-event: #f59e0b; }
+.asap-cal-event { cursor: pointer; font-size: 12px; text-decoration: none; }
+.asap-cal-event.is-closed { opacity: .5; text-decoration: line-through; }
+/* A badge readable on any tracker colour, red included */
+.asap-cal-event.is-late::before { content: "!"; flex: none; align-self: center; box-sizing: border-box; width: 14px; height: 14px; margin: 0 1px 0 2px; border: 1.5px solid #dc2626; border-radius: 50%; background: #fff; color: #dc2626; font-size: 10px; font-weight: 800; line-height: 11px; text-align: center; }
+.asap-cal-event--version { --fc-classic-event: #7c3aed; --fc-classic-event-contrast: #fff; font-weight: 600; }
+
+body.controller-calendars[data-color-scheme="dark"] {
+  --fc-classic-background: #111827;
+  --fc-classic-border: #374151;
+  --fc-classic-today: #3b82f626;
+  --fc-classic-faint: #ffffff0d;
+  --fc-classic-foreground: #e5e7eb;
+  color: #e5e7eb;
+}
+
+.dark .asap-calendar__nav button { background: #374151; border-color: #4b5563; color: #e5e7eb; }
+.dark .asap-calendar__nav button:hover { background: #4b5563; }
+.dark .asap-calendar__options input[type="month"] { border-color: #4b5563; color-scheme: dark; }

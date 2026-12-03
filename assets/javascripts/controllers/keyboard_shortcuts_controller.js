@@ -164,12 +164,14 @@
       } else if (type === 'kanban') {
         const url = item.dataset.issueHref;
         if (!url) return;
-        if (panel && this._panelActive()) panel.open(url);
+        if (panel && this._panelActive()) panel.open(url, { variant: 'compact' });
         else window.location.href = url;
       }
     }
 
     _focusComment() {
+      const docked = document.querySelector('.issue-panel.is-open .add-note-section.pc-note');
+      if (docked?.pcOpen) { docked.pcOpen(); return; }
       const el = document.querySelector('#issue_notes, textarea[name*="[notes]"]');
       if (!el) return;
       el.scrollIntoView({ behavior: 'smooth', block: 'center' });

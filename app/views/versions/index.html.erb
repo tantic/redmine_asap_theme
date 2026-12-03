@@ -1,0 +1,42 @@
+<div class="contextual">
+  <%= link_to(sprite_icon('add', l(:label_version_new)), new_project_version_path(@project),
+              :class => 'icon icon-add') if User.current.allowed_to?(:manage_versions, @project) %>
+  <%= actions_dropdown do %>
+  <%= link_to_if_authorized sprite_icon('settings', l(:label_settings)),
+                            {:controller => 'projects', :action => 'settings', :id => @project, :tab => 'versions'},
+                            :class => 'icon icon-settings' if User.current.allowed_to?(:manage_versions, @project) %>
+  <% end %>
+</div>
+
+<h2><%=l(:label_roadmap)%></h2>
+
+<% if @versions.empty? %>
+  <p class="nodata"><%= l(:label_no_data) %></p>
+<% else %>
+  <% today = User.current.today
+     # opened by default: late versions and the next one due, otherwise the first one with issues
+     late = @versions.select { |v| v.effective_date && v.effective_date < today && !v.completed? }
+     upcoming = @versions.find { |v| v.effective_date && v.effective_date >= today }
+     opened = (late + [upcoming]).compact
+     opened = [@versions.find { |v| @issues_by_version[v].present? }].compact if opened.empty?
+     # above this, the lines of folded versions are only loaded when they are opened
+     lazy = @issues_by_version.values.sum(&:size) > 100
+     shared_ids = @project.shared_versions.ids.to_set %>
+  <div id="roadmap">
+  <% @versions.each do |version| %>
+    <%= render 'versions/roadmap_version', version: version, opened: opened.include?(version), today: today, lazy: lazy, shared_ids: shared_ids %>
+  <% end %>
+  </div>
+<% end %>
+
+<% content_for :sidebar do %>
+  <%= render :partial => 'versions/sidebar' %>
+<% end %>
+
+<% content_for :header_tags do %>
+  <%= javascript_include_tag 'roadmap.js', :plugin => 'redmine_asap_theme' %>
+<% end %>
+
+<% html_title(l(:label_roadmap)) %>
+
+<%= context_menu %>

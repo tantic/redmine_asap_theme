@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.5.0
+
+* Better display of issue in the right panel : fields and custom fields, description inline edit, attachments, relations with graphical view, notes form is also displayed in fix and grow when clic
+* Change calendar view to add inline edition + better navigation + drag and drop of issues to plan them
+* Change gantt view (requirement : plugin redmine_asap_pilot)
+* add new layout (beta version) with main navbar on the left. Favorite projects are displayed and available in the navbar.
+
 ## 2.1.5
 
 * [Beta] Open issue in a right panel. The issue is then editable online (user can activate the option in his settings)

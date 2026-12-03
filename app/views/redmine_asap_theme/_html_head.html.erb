@@ -10,13 +10,18 @@
 <%= javascript_include_tag 'controllers/tabs_controller.js', :type => 'module', :plugin => 'redmine_asap_theme' %>
 <%= javascript_include_tag 'controllers/members_controller.js', :type => 'module', :plugin => 'redmine_asap_theme' %>
 <%= javascript_include_tag 'controllers/font_size_controller.js', :type => 'module', :plugin => 'redmine_asap_theme' %>
+<%= javascript_include_tag 'controllers/panel_activity.js', :type => 'module', :plugin => 'redmine_asap_theme' %>
 <%= javascript_include_tag 'controllers/issue_panel_controller.js', :type => 'module', :plugin => 'redmine_asap_theme' %>
 <%= javascript_include_tag 'controllers/field-edit_controller.js', :type => 'module', :plugin => 'redmine_asap_theme' %>
+<%= javascript_include_tag 'controllers/relation_map_controller.js', :type => 'module', :plugin => 'redmine_asap_theme' %>
 <%= javascript_include_tag 'controllers/board_controller.js', :type => 'module', :plugin => 'redmine_asap_theme' %>
 <%= javascript_include_tag 'controllers/documents_controller.js', :type => 'module', :plugin => 'redmine_asap_theme' %>
 <%= javascript_include_tag 'controllers/checklist_controller.js', :type => 'module', :plugin => 'redmine_asap_theme' %>
 <%= javascript_include_tag 'controllers/keyboard_shortcuts_controller.js', :type => 'module', :plugin => 'redmine_asap_theme' %>
 <%= javascript_include_tag 'controllers/quick_nav_controller.js', :type => 'module', :plugin => 'redmine_asap_theme' %>
+<%= javascript_include_tag 'controllers/searchable_select_controller.js', :type => 'module', :plugin => 'redmine_asap_theme' %>
+<script>var pgaSearchLabel = <%= raw_json l(:label_search) %>;</script>
+<%= javascript_include_tag 'searchable_select_filters.js', :plugin => 'redmine_asap_theme' %>
 <% if User.current.logged? %>
 <%= javascript_include_tag 'controllers/notifications_controller.js', :type => 'module', :plugin => 'redmine_asap_theme' %>
 <% end %>

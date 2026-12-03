@@ -1,6 +1,33 @@
+<% if params[:board_counts].present? %>
+  <%# JSON of the (filtered) counts per column / group / cell, to refresh the badges %>
+  <% bt = @query.respond_to?(:board_column_type) ? @query.board_column_type : 'status'
+     bf = BoardPager.filters_from(params)
+     if @query.grouped?
+       gc = BoardPager.group_counts(@query, bt, bf)
+       data = { cells: gc.each_with_object({}) { |((g, c), n), h| h["#{g.nil? ? BoardPager::NIL_KEY : g}|#{c || 0}"] = n } }
+     else
+       data = { cols: BoardPager.counts(@query, bt, bf).transform_keys { |k| (k || 0).to_s } }
+     end %>
+<%= data.to_json.html_safe %>
+<% elsif params[:board_cards].present? %>
+  <% bt = @query.respond_to?(:board_column_type) ? @query.board_column_type : 'status'
+     gk = params[:board_group].presence
+     pg_issues, pg_more = BoardPager.page(@query, @project, bt, params[:board_column], params[:board_offset].to_i, BoardPager::PAGE, group_key: gk, filters: BoardPager.filters_from(params)) %>
+  <%= render partial: 'issues/board_cards',
+             locals: { issues: pg_issues, more: pg_more, offset: params[:board_offset].to_i + pg_issues.size, column_id: params[:board_column], group_key: gk } %>
+<% else %>
 <% board_enabled = User.current.pref[:board_view_enabled].to_s == '1' %>
 <% view_mode = (board_enabled && (params[:view].presence || @query.try(:board_view))) || 'table' %>
 <% if board_enabled %>
+<script>
+(function() {
+  var u = new URL(window.location.href);
+  if (u.searchParams.get('view') === 'board' && !u.searchParams.has('all_columns') && localStorage.getItem('board_all_columns') === '1') {
+    u.searchParams.set('all_columns', '1');
+    window.location.replace(u.toString());
+  }
+})();
+</script>
 <script>
 (function() {
   var url = new URL(window.location.href);
@@ -38,6 +65,19 @@
       <%= l(:label_board) %>
     <% end %>
   </div>
+  <% end %>
+  <% if view_mode == 'board' %>
+    <% all_cols = params[:all_columns] == '1' %>
+    <button type="button" class="board-chip board-icon-btn<%= ' is-active' if all_cols %>" title="Afficher aussi les colonnes vides" data-board-all-columns>
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="16" rx="1"/><rect x="17" y="4" width="4" height="16" rx="1" stroke-dasharray="2 2"/></svg>
+    </button>
+    <button type="button" class="board-chip board-icon-btn" data-board-toggle-toolbar title="Afficher/masquer la recherche rapide">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+    </button>
+    <button type="button" class="board-chip board-icon-btn board-fullscreen-btn" data-fullscreen title="Plein écran (Echap pour quitter)">
+      <svg class="board-fs-expand" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      <svg class="board-fs-collapse" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+    </button>
   <% end %>
   <%= render partial: 'issues/toggle_filters_options' %>
   <% if User.current.allowed_to?(:add_issues, @project, :global => true) && (@project.nil? || Issue.allowed_target_trackers(@project).any?) %>
@@ -133,3 +173,4 @@
 <% end %>
 
 <%= context_menu %>
+<% end %>

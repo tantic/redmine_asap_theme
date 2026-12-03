@@ -75,3 +75,321 @@ div#sticky-issue-header .subject {
     background: #fff;
     @apply dark:bg-gray-800 dark:border-t-gray-800;
 }
+
+/* ── Left navigation layout (user pref nav_layout = left) ─────────────── */
+.app-rail,
+.app-side-menu {
+    display: none;
+}
+
+@media (min-width: 768px) {
+    html.layout-left {
+        --rail-w: 64px;
+        --side-w: 320px;
+    }
+    html.layout-left.side-collapsed {
+        --side-w: 120px;
+    }
+    html.layout-left.side-none,
+    html.layout-left.side-none.side-collapsed {
+        --side-w: 64px;
+    }
+    html.layout-left .app-mobile-top {
+        display: none;
+    }
+    html.layout-left #wrapper {
+        overflow: visible;
+    }
+    html.layout-left #main,
+    html.layout-left #footer {
+        margin-left: var(--side-w);
+        margin-top: 0 !important;
+    }
+    html.layout-left div#sticky-issue-header {
+        top: 0;
+        left: var(--side-w);
+    }
+
+    /* Rail */
+    .layout-left .app-rail {
+        @apply fixed top-0 left-0 bottom-0 z-50 flex flex-col items-center py-0 pb-3 gap-1;
+        width: var(--rail-w);
+    }
+    .app-rail .app-rail__logo {
+        @apply flex items-center justify-center w-full h-14 mb-2 shrink-0;
+        background-color: var(--logo-bg, transparent);
+    }
+    .app-rail .app-rail__logo:hover {
+        background-color: var(--logo-bg-hover, var(--logo-bg, transparent));
+    }
+    .app-rail .app-rail__btn {
+        @apply flex items-center justify-center w-10 h-10 rounded-xl text-white/80 hover:text-white hover:bg-white/15 shrink-0;
+    }
+    .app-rail [data-controller="usermenu"] {
+        @apply flex flex-col w-full items-center gap-1 shrink-0 pt-2 border-t border-white/25;
+    }
+
+    /* Favourite projects take the remaining height and scroll */
+    .app-rail__favs {
+        @apply flex flex-col items-center gap-2 w-full py-3 mt-1 border-t border-white/25 overflow-y-auto min-h-0;
+        flex: 1 1 0;
+        scrollbar-width: none;
+    }
+    .app-rail__fav {
+        @apply relative flex items-center justify-center w-8 h-8 shrink-0 text-white text-2xs font-semibold no-underline;
+    }
+    .app-rail__fav > * {
+        @apply w-full h-full rounded-lg overflow-hidden;
+        opacity: 0.7;
+    }
+    .app-rail__fav:hover > *,
+    .app-rail__fav:focus-visible > *,
+    .app-rail__fav.is-current > * {
+        opacity: 1;
+    }
+    /* Current project: a bar on the rail edge, the tile keeps its size */
+    .app-rail__fav.is-current::before {
+        content: "";
+        position: absolute;
+        left: calc((2rem - var(--rail-w)) / 2);
+        top: 4px;
+        bottom: 4px;
+        width: 4px;
+        border-radius: 0 4px 4px 0;
+        background: #fff;
+    }
+    .app-rail__fav img {
+        @apply bg-white;
+    }
+
+    /* "Projects and search": the core jump box, opening beside the rail */
+    .app-rail #rail-jump {
+        @apply relative shrink-0;
+    }
+    .app-rail #rail-jump .drdn-trigger {
+        @apply flex items-center justify-center w-10 h-10 rounded-xl cursor-pointer hover:bg-white/15;
+        padding: 0;
+    }
+    .app-rail #rail-jump.expanded .drdn-content {
+        @apply block;
+    }
+    .app-rail #rail-jump .drdn-trigger::after {
+        content: none;
+    }
+    .app-rail #rail-jump.expanded .drdn-trigger {
+        background-color: rgba(255, 255, 255, 0.2);
+    }
+    .app-rail #rail-jump .drdn-content {
+        @apply hidden text-gray-900 dark:text-gray-100 text-left bg-white dark:bg-gray-700 border border-gray-100 dark:border-gray-800 rounded-lg shadow-xl z-50;
+        position: fixed;
+        top: 64px;
+        left: calc(var(--rail-w) + 8px);
+        width: 22rem;
+    }
+    .app-rail [data-controller="usermenu"] > div {
+        @apply h-auto w-full justify-center;
+    }
+    .app-rail [data-controller="usermenu"] > div > div.cursor-pointer,
+    .app-rail #notifications-menu > button,
+    .app-rail #navbar-gravatar,
+    .app-rail #portfolio-menu > a {
+        @apply hover:bg-white/15 rounded-xl ml-0;
+    }
+    /* Dropdowns open to the right of the rail */
+    .app-rail [data-usermenu-target="usersubmenu"],
+    .app-rail [data-usermenu-target="tools"],
+    .app-rail [data-usermenu-target="adminsubmenu"],
+    .app-rail [data-notifications-target="panel"] {
+        left: calc(100% + 8px) !important;
+        right: auto !important;
+        top: auto !important;
+        bottom: 0 !important;
+        height: auto !important;
+        color: initial;
+    }
+    .app-rail [data-usermenu-target="tools"],
+    .app-rail [data-usermenu-target="adminsubmenu"],
+    .app-rail [data-usermenu-target="usersubmenu"],
+    .app-rail [data-notifications-target="panel"] {
+        max-height: calc(100vh - 16px);
+        overflow-y: auto;
+    }
+    .app-rail #quick-search {
+        @apply absolute bg-white dark:bg-gray-800 shadow-lg rounded-lg p-2 z-50;
+        left: calc(100% + 8px);
+        top: 0;
+        width: 260px;
+    }
+    .app-rail #quick-search.hidden {
+        display: none;
+    }
+
+    /* Project menu column */
+    .layout-left .app-side-menu {
+        @apply fixed top-0 bottom-0 z-40 flex flex-col bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700;
+        left: var(--rail-w);
+        width: calc(var(--side-w) - var(--rail-w));
+    }
+    html.layout-left.side-collapsed .menu-label,
+    html.layout-left.side-collapsed .app-side-menu__head #project-menu,
+    html.layout-left.side-collapsed .app-side-menu__project span:last-child:not(:first-child),
+    html.layout-left.side-collapsed .app-side-menu__foot .app-side-collapse,
+    html.layout-left:not(.side-collapsed) .app-side-menu__foot .app-side-expand {
+        display: none;
+    }
+    html.layout-left.side-collapsed .app-side-menu__head {
+        @apply px-2;
+    }
+    html.layout-left.side-collapsed .app-side-menu__project {
+        @apply justify-center px-0;
+    }
+    html.layout-left.side-collapsed .app-side-menu__project > :first-child {
+        @apply w-8 h-8 mr-0;
+    }
+    html.layout-left.side-collapsed .app-side-menu__nav {
+        @apply px-2 pt-3;
+    }
+    html.layout-left.side-collapsed .app-side-menu__nav li > a,
+    html.layout-left.side-collapsed .app-side-menu__foot a,
+    html.layout-left.side-collapsed .app-side-menu__foot button {
+        @apply justify-center px-0;
+    }
+    html.layout-left.side-collapsed .app-side-menu__nav .menu-children {
+        display: none;
+    }
+    html.layout-left.side-collapsed .app-side-menu__foot {
+        @apply px-2;
+    }
+    .app-side-menu .menu-ico {
+        @apply shrink-0;
+    }
+    .app-side-menu__head {
+        @apply p-3 shrink-0 relative flex items-center gap-1;
+    }
+    .app-side-menu__head > div:first-child {
+        @apply flex-1 min-w-0;
+    }
+    .app-side-menu #project-menu {
+        @apply shrink-0;
+    }
+    .app-side-menu #project-menu-submenus {
+        left: auto !important;
+        right: 0 !important;
+        top: 100% !important;
+        margin-top: 4px;
+    }
+    .app-side-menu__project {
+        @apply flex items-center w-full px-3 py-2 rounded-xl text-gray-900 dark:text-gray-100 no-underline hover:bg-gray-100 dark:hover:bg-gray-700;
+    }
+    .app-rail .app-rail__btn svg {
+        width: 22px;
+        height: 22px;
+    }
+    .app-rail #rail-jump .quick-search {
+        display: block;
+    }
+    .app-rail #rail-jump .quick-search input[type="text"] {
+        @apply w-full m-0 mt-2;
+    }
+    .app-rail .rail-search__hint {
+        @apply text-2xs text-gray-400 pt-1 pb-2;
+    }
+    .app-side-menu__nav {
+        @apply flex-1 overflow-y-auto px-3 pb-3;
+    }
+    .app-side-menu__nav ul {
+        @apply m-0 p-0 list-none flex flex-col gap-0.5;
+    }
+    .app-side-menu__nav li {
+        @apply m-0 p-0;
+    }
+    .app-side-menu__nav li > a {
+        @apply flex items-center gap-3 px-3 py-2 rounded-lg text-gray-700 dark:text-gray-200 font-normal no-underline hover:bg-gray-100 dark:hover:bg-gray-700;
+    }
+    .app-side-menu__nav li > a svg {
+        @apply w-4 h-4 shrink-0 text-gray-500;
+    }
+    .app-side-menu__nav li > a.selected {
+        @apply bg-blue-50 dark:bg-gray-700 text-blue-700 dark:text-blue-300 font-medium;
+    }
+    .app-side-menu__nav li > a.selected svg {
+        @apply text-blue-700 dark:text-blue-300;
+    }
+    .app-side-menu__nav .menu-children {
+        @apply flex flex-col ml-4 mt-0.5 gap-0.5;
+    }
+    .app-side-menu__foot {
+        @apply shrink-0 border-t border-gray-200 dark:border-gray-700 p-3 flex flex-col gap-0.5;
+    }
+    .app-side-menu__foot a,
+    .app-side-menu__foot button {
+        @apply flex items-center gap-3 px-3 py-2 rounded-lg text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 bg-transparent border-0 cursor-pointer text-left w-full no-underline;
+        font-size: inherit;
+    }
+    .app-side-menu__nav li:has(> a.new-object) {
+        display: none;
+    }
+}
+
+/* Layer theme: for !important declarations the earliest layer wins over utilities */
+@layer theme {
+    @media (min-width: 768px) {
+        .app-rail svg {
+            stroke: #fff !important;
+            color: #fff !important;
+            stroke-width: 1.5px !important;
+            opacity: 1 !important;
+        }
+        .app-rail [data-usermenu-target="usersubmenu"] svg,
+        .app-rail [data-usermenu-target="tools"] svg,
+        .app-rail [data-usermenu-target="adminsubmenu"] svg,
+        .app-rail [data-notifications-target="panel"] svg,
+        .app-rail #rail-jump .drdn-content svg,
+        .app-rail #quick-search svg {
+            stroke: currentColor !important;
+            color: inherit !important;
+        }
+        .app-rail [data-controller="usermenu"] > div > div.cursor-pointer:hover,
+        .app-rail [data-controller="usermenu"] > div > a:hover,
+        .app-rail #notifications-menu > button:hover,
+        .app-rail #navbar-gravatar:hover,
+        .app-rail .app-rail__btn:hover,
+        .app-rail .is-current:not(.app-rail__fav),
+        .app-rail .app-rail__btn:focus-visible,
+        .app-rail [data-controller="usermenu"] a:focus-visible,
+        .app-rail [data-controller="usermenu"] button:focus-visible {
+            background-color: rgba(255, 255, 255, 0.2) !important;
+        }
+        .app-side-menu a.app-side-menu__project {
+            color: inherit !important;
+        }
+        .app-rail a.app-rail__fav {
+            color: #fff !important;
+        }
+        .app-rail #rail-jump .drdn-items > a:hover,
+        .app-rail #rail-jump .drdn-items > a:focus,
+        .app-rail #rail-jump .drdn-items > a.selected {
+            background-color: #f3f4f6 !important;
+            color: #111827 !important;
+            border-color: transparent !important;
+        }
+        .app-side-menu__nav li > a:hover {
+            background-color: #eef0f3 !important;
+            color: #111827 !important;
+        }
+        .app-side-menu__nav li > a.selected,
+        .app-side-menu__nav li > a.selected:hover {
+            background-color: #e8eefc !important;
+            color: #2347e0 !important;
+        }
+        html.dark .app-rail #rail-jump .drdn-items > a:hover,
+        html.dark .app-rail #rail-jump .drdn-items > a.selected {
+            background-color: #374151 !important;
+            color: #f9fafb !important;
+        }
+        html.dark .app-side-menu__nav li > a:hover {
+            background-color: #374151 !important;
+            color: #f9fafb !important;
+        }
+    }
+}

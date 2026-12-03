@@ -1,0 +1,36 @@
+<% mi = RedmineAsapTheme::MenuIcons %>
+<p class="text-sm text-gray-500 dark:text-gray-400 mb-4"><%= l(:label_menu_icons_description) %></p>
+<table class="list">
+  <thead><tr><th><%= l(:label_menu_icons_item) %></th><th><%= l(:label_menu_icons_icon) %></th></tr></thead>
+  <tbody>
+    <% mi.entries.each do |menu, name, caption| %>
+      <% chosen = mi.custom[name].to_s %>
+      <tr>
+        <td>
+          <strong><%= caption %></strong>
+          <span class="text-xs text-gray-400"><code><%= name %></code> (<%= menu %>)</span>
+        </td>
+        <td>
+          <details>
+            <summary class="cursor-pointer inline-flex items-center gap-2">
+              <span style="color:#374151"><%= raw mi.svg(mi.icon_for(name)) %></span>
+              <span class="text-xs text-gray-500"><%= chosen.present? ? chosen : l(:label_menu_icons_default) %></span>
+            </summary>
+            <div class="flex flex-wrap gap-1 mt-2 max-w-xl">
+              <label title="<%= l(:label_menu_icons_default) %>" class="cursor-pointer" style="float:none;width:auto;margin:0;display:block">
+                <input type="radio" class="hidden peer" name="settings[menu_icons][<%= name %>]" value="" <%= 'checked' if chosen.blank? %>>
+                <span class="flex items-center justify-center h-8 px-2 rounded border border-gray-200 text-xs peer-checked:border-blue-600 peer-checked:bg-blue-50"><%= l(:label_menu_icons_default) %></span>
+              </label>
+              <% mi::ICONS.each do |icon, _| %>
+                <label title="<%= icon %>" class="cursor-pointer" style="float:none;width:auto;margin:0;display:block">
+                  <input type="radio" class="hidden peer" name="settings[menu_icons][<%= name %>]" value="<%= icon %>" <%= 'checked' if chosen == icon %>>
+                  <span class="flex items-center justify-center w-8 h-8 rounded border border-gray-200 text-gray-700 peer-checked:border-blue-600 peer-checked:bg-blue-50 hover:bg-gray-100"><%= raw mi.svg(icon) %></span>
+                </label>
+              <% end %>
+            </div>
+          </details>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

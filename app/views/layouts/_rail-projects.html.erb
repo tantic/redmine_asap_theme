@@ -1,0 +1,37 @@
+<%
+  favorites = Redmine::ProjectJumpBox.new(User.current).bookmarked_projects.sort_by { |p| p.name.downcase }
+  logos = favorites.any? ? Attachment.where(container_type: 'Project', container_id: favorites.map(&:id), description: 'logo').index_by(&:container_id) : {}
+  search_url = autocomplete_projects_path(format: 'js', jump: current_menu_item, box: 'rail')
+%>
+<%# Its own ids: the mobile top bar has the core jump box too %>
+<div id="rail-jump" class="drdn">
+  <span class="drdn-trigger" role="button" tabindex="0" accesskey="<%= accesskey(:quick_search) %>" title="<%= l(:label_rail_search) %>" aria-label="<%= l(:label_rail_search) %>">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+  </span>
+  <div class="drdn-content">
+    <%# Typing filters the projects, Enter runs the global search %>
+    <%= form_tag({controller: 'search', action: 'index', id: @project}, method: :get, class: 'quick-search') do %>
+      <%= hidden_field_tag 'scope', default_search_project_scope, id: nil %>
+      <%= hidden_field_tag(controller.default_search_scope, 1, id: nil) if controller.default_search_scope %>
+      <%= text_field_tag 'q', @question, id: 'rail-quick-search', class: 'autocomplete', autocomplete: 'off',
+                         placeholder: l(:label_rail_search_placeholder), data: { url: search_url } %>
+      <div class="rail-search__hint"><%= @project && @project.persisted? ? l(:label_rail_search_hint_project, project: @project.name) : l(:label_rail_search_hint) %></div>
+    <% end %>
+    <div class="drdn-items projects selection"><%= render_projects_for_jump_box(projects_for_jump_box(User.current), selected: @project) %></div>
+    <div class="drdn-items all-projects selection"><%= link_to l(:label_project_all), projects_path(jump: current_menu_item) %></div>
+  </div>
+</div>
+<%# Takes the remaining height, even when empty %>
+<nav class="app-rail__favs" aria-label="<%= l(:label_optgroup_bookmarks) %>">
+  <% favorites.each do |project| %>
+    <%= link_to project_path(project, jump: current_menu_item), title: project.name, 'aria-label': project.name,
+                class: ['app-rail__fav', ('is-current' if @project && @project.id == project.id)] do %>
+      <% if logos[project.id] %>
+        <%= image_tag asap_project_logo_path(project), alt: '', style: 'object-fit:contain;' %>
+      <% else %>
+        <%= rail_project_badge(project) %>
+      <% end %>
+    <% end %>
+  <% end %>
+</nav>
+<%= javascript_tag "$(function(){ observeSearchfield('rail-quick-search', null, $('#rail-quick-search').data('url')); var c = document.querySelector('.app-rail__fav.is-current'); if (c) c.parentNode.scrollTop = c.offsetTop - c.parentNode.offsetTop - (c.parentNode.clientHeight - c.offsetHeight) / 2; });" %>

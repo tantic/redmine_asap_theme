@@ -169,7 +169,8 @@ span.drdn .drdn-content {
     }
 }
 
-.drdn-content #projects-quick-search {
+.drdn-content #projects-quick-search,
+.drdn-content #rail-quick-search {
     @apply bg-gray-50  dark:bg-gray-800 rounded;
 }
 
@@ -193,7 +194,8 @@ span.drdn .drdn-content {
   @apply py-2.5 px-4
 } */
 
-#project-jump .drdn-items > a {
+#project-jump .drdn-items > a,
+#rail-jump .drdn-items > a {
     @apply flex items-center line-clamp-2 overflow-hidden text-wrap text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-600 border-0 hover:border-l-2 hover:border-blue-800 dark:hover:border-blue-700 px-1  hover:pl-1.5! py-2;
     /*white-space: normal;
     overflow-wrap: break-word;
@@ -208,15 +210,18 @@ span.drdn .drdn-content {
     }
 }
 
-#project-jump .drdn-items strong {
+#project-jump .drdn-items strong,
+#rail-jump .drdn-items strong {
     @apply mt-2 px-3 dark:border-0 dark:text-gray-300;
 }
 
-#project-jump div + .drdn-items {
+#project-jump div + .drdn-items,
+#rail-jump div + .drdn-items {
     @apply border-t border-gray-100 dark:border-gray-900 py-2;
 }
 
-#project-jump .drdn-items.all-projects a {
+#project-jump .drdn-items.all-projects a,
+#rail-jump .drdn-items.all-projects a {
     @apply px-2;
 }
 
@@ -503,6 +508,126 @@ span.drdn .drdn-content {
     #version-summary {
         @apply shadow my-4 bg-white border border-gray-200 rounded-lg  p-4 dark:bg-gray-800 dark:border-gray-700;
     }
+}
+
+/* Project roadmap: one compact, foldable card per version */
+#roadmap .rm-version {
+    @apply my-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-sm;
+}
+#roadmap .rm-head {
+    @apply flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3;
+    list-style: none;
+}
+#roadmap summary.rm-head {
+    cursor: pointer;
+}
+#roadmap summary.rm-head::-webkit-details-marker {
+    display: none;
+}
+#roadmap summary.rm-head::before {
+    content: "▸";
+    @apply text-gray-400 w-3;
+}
+#roadmap details[open] > summary.rm-head::before {
+    content: "▾";
+}
+#roadmap .rm-version--empty {
+    @apply shadow-none bg-transparent border-dashed;
+}
+#roadmap .rm-version--empty .rm-head {
+    @apply py-2 pl-11;
+}
+#roadmap .rm-title {
+    @apply flex flex-wrap items-center gap-2 font-semibold;
+}
+#roadmap .rm-title .rm-muted,
+#roadmap .rm-date {
+    font-size: calc(12px * var(--font-scale, 1));
+}
+#roadmap .rm-date {
+    @apply font-medium px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300;
+}
+#roadmap .rm-date--late {
+    @apply bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-200;
+}
+#roadmap .rm-date--soon {
+    @apply bg-amber-100 dark:bg-amber-900 text-amber-800 dark:text-amber-200;
+}
+#roadmap .rm-muted {
+    @apply text-xs font-normal text-gray-500 dark:text-gray-400 m-0;
+}
+/* second line of the card header, under the title */
+#roadmap .rm-progress {
+    @apply flex flex-wrap items-center gap-3 text-xs pl-7;
+    order: 3;
+    flex-basis: 100%;
+}
+#roadmap .rm-bar {
+    @apply relative block w-40 h-2 rounded-full overflow-hidden bg-gray-100 dark:bg-gray-700;
+}
+#roadmap .rm-bar > span {
+    @apply absolute left-0 top-0 bottom-0;
+}
+#roadmap .rm-bar__done {
+    @apply bg-green-200 dark:bg-green-800;
+}
+#roadmap .rm-bar__closed {
+    @apply bg-green-500;
+}
+#roadmap .rm-counts {
+    @apply text-gray-500 dark:text-gray-400;
+}
+#roadmap .rm-actions {
+    @apply flex items-center gap-1 ml-auto;
+}
+#roadmap .rm-btn {
+    @apply inline-flex items-center text-xs font-normal px-2 py-1 rounded border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 no-underline cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-600;
+}
+#roadmap .rm-body {
+    @apply px-4 pb-3 border-t border-gray-100 dark:border-gray-700 pt-3;
+}
+#roadmap .rm-body > form {
+    @apply block overflow-x-auto;
+}
+#roadmap table.rm-issues {
+    @apply w-full m-0;
+}
+#roadmap table.rm-issues td {
+    @apply py-1 align-middle;
+}
+#roadmap table.rm-issues td.subject {
+    @apply w-full text-left;
+}
+/* the details of a line are one step below its subject, all in the same size */
+#roadmap table.rm-issues td.rm-status,
+#roadmap table.rm-issues td.rm-due,
+#roadmap table.rm-issues td.assigned_to {
+    @apply whitespace-nowrap text-left px-2 w-px font-normal;
+    font-size: calc(12px * var(--font-scale, 1));
+}
+#roadmap table.rm-issues .rm-who {
+    @apply font-normal;
+}
+#roadmap .rm-pill {
+    @apply inline-block px-2 py-0.5 rounded;
+}
+#roadmap table.rm-issues td.rm-due--late {
+    @apply text-red-600 dark:text-red-400;
+}
+#roadmap .rm-who {
+    @apply flex items-center gap-1;
+}
+#roadmap .rm-who > span:last-child {
+    @apply max-w-32 truncate;
+}
+#roadmap .rm-version:not(.rm-show-closed) tr.rm-closed {
+    display: none;
+}
+#roadmap .rm-foot {
+    @apply flex flex-wrap items-center gap-3 mt-2;
+}
+#roadmap .rm-foot:empty {
+    display: none;
 }
 
 .controller-versions.action-show {
@@ -1610,7 +1735,8 @@ span.pagination > span {
     .controller-calendars p.buttons {
         margin-top: unset;
     }
-    div.issue {
+    /* Core grid only: the issue loaded in the side panel is also a div.issue */
+    ul.cal div.issue {
         @apply flex flex-col items-start bg-white dark:bg-gray-700 shadow p-2 mb-1;
         svg {
             @apply mb-2;

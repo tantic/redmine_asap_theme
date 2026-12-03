@@ -4,42 +4,72 @@ module RedmineAsapTheme
   module IssuesHelperPatch
     INLINE_EDIT_CF_FORMATS = %w[list list_optional string link int float date text version].freeze
 
+    # The delay is a comment on the date: it gets its own, lighter, style
+    def issue_due_date_details(issue)
+      return super if issue&.due_date.nil? || issue.closed?
+
+      safe_join([format_date(issue.due_date), ' ',
+                 content_tag(:span, "(#{due_date_distance_in_words(issue.due_date)})", class: 'due-distance')])
+    end
+
     def render_issue_subject_with_tree(issue)
+      if defined?(params) && params[:panel].present?
+        return content_tag('h3', h(issue.subject))
+      end
+
       ancestors = issue.root? ? [] : issue.ancestors.visible.to_a
-      panel_mode = defined?(params) && params[:panel].present?
+      ancestor_items = ancestors.map { |ancestor| ancestor_badge(ancestor) }
+      return content_tag('h3', h(issue.subject)) if ancestor_items.empty?
 
+      content_tag(:div, class: "flex flex-col") do
+        crumbs_line(ancestor_items) + content_tag('h3', h(issue.subject))
+      end
+    end
+
+    # Side panel: parent tasks, then the tracker badge, which changes the tracker when allowed
+    def panel_issue_crumbs(issue)
+      ancestors = issue.root? ? [] : issue.ancestors.visible.to_a
+      crumbs_line(ancestors.map { |ancestor| ancestor_badge(ancestor) } + [panel_tracker_badge(issue)])
+    end
+
+    def ancestor_badge(ancestor)
+      badge = content_tag(:span,
+        "#{ancestor.tracker.name} ##{ancestor.id}",
+        class: "rounded px-1.5 py-0.5 text-[11px] font-medium",
+        style: "background-color: #{ancestor.tracker.bg_color}; color: #{ancestor.tracker.text_color};"
+      )
+      link_to(badge, issue_path(ancestor), title: ancestor.subject, class: "hover:opacity-75")
+    end
+
+    def crumbs_line(items)
       separator = content_tag(:span, ' › ', class: "text-gray-400 dark:text-gray-500 text-xs")
+      crumbs = safe_join(items.each_with_index.map { |item, i| i < items.size - 1 ? item + separator : item })
+      content_tag(:div, crumbs, class: "flex items-center flex-wrap gap-x-0.5 gap-y-1 mb-1")
+    end
 
-      ancestor_items = ancestors.map do |ancestor|
-        badge = content_tag(:span,
-          "#{ancestor.tracker.name} ##{ancestor.id}",
-          class: "rounded px-1.5 py-0.5 text-[11px] font-medium",
-          style: "background-color: #{ancestor.tracker.bg_color}; color: #{ancestor.tracker.text_color};"
-        )
-        link_to(badge, issue_path(ancestor), title: ancestor.subject, class: "hover:opacity-75")
+    def panel_tracker_badge(issue)
+      label = "#{issue.tracker.name} ##{issue.id}"
+      style = "background-color: #{issue.tracker.bg_color}; color: #{issue.tracker.text_color};"
+      css = "rounded px-1.5 py-0.5 text-[11px] font-medium"
+      trackers = issue.attributes_editable? && issue.safe_attribute?('tracker_id') ? issue.allowed_target_trackers.to_a : []
+      return content_tag(:span, label, class: css, style: style) if (trackers - [issue.tracker]).empty?
+
+      filled = issue.visible_custom_field_values.select { |v| Array(v.value).any?(&:present?) }.map(&:custom_field)
+      options = trackers.map do |tracker|
+        # Filled custom fields the other tracker does not have: asked for confirmation
+        lost = filled.reject { |field| field.tracker_ids.include?(tracker.id) }.map(&:name)
+        content_tag(:option, tracker.name, value: tracker.id, selected: tracker == issue.tracker,
+                    data: { lost: lost.join(', ').presence })
       end
-
-      current_badge = if panel_mode
-        content_tag(:span,
-          "#{issue.tracker.name} ##{issue.id}",
-          class: "rounded px-1.5 py-0.5 text-[11px] font-medium",
-          style: "background-color: #{issue.tracker.bg_color}; color: #{issue.tracker.text_color};"
-        )
-      end
-
-      all_items = ancestor_items + (current_badge ? [current_badge] : [])
-
-      if all_items.any?
-        crumbs = safe_join(all_items.each_with_index.map { |item, i|
-          i < all_items.size - 1 ? item + separator : item
-        })
-        content_tag(:div, class: "flex flex-col") do
-          content_tag(:div, crumbs, class: "flex items-center flex-wrap gap-x-0.5 gap-y-1 mb-1") +
-          content_tag('h3', h(issue.subject))
-        end
-      else
-        content_tag('h3', h(issue.subject))
-      end
+      select = content_tag(:select, safe_join(options),
+                           class: "asap-tracker-switch__select", 'aria-label': l(:label_asap_change_tracker),
+                           data: { tracker_switch_target: 'select', action: 'change->tracker-switch#change' })
+      chevron = content_tag(:span, '', class: "asap-tracker-switch__chevron", 'aria-hidden': true)
+      content_tag(:span, content_tag(:span, label) + chevron + select,
+                  class: "asap-tracker-switch #{css}", style: style, title: l(:label_asap_change_tracker),
+                  data: { controller: 'tracker-switch', tracker_switch_issue_id_value: issue.id,
+                          tracker_switch_lost_value: l(:text_asap_tracker_lost_fields),
+                          tracker_switch_refused_value: l(:text_asap_tracker_refused) })
     end
 
     def issue_heading(issue)
@@ -114,9 +144,19 @@ module RedmineAsapTheme
    end
 
 
+    def compact_panel?
+      params[:panel].present? && params[:pview] == 'compact'
+    end
+
     def issue_history_default_tab
       return super unless params[:panel].present?
 
+      tab = panel_history_default_tab
+      # notes / properties are filters of the "Activity" tab in the compact panel
+      compact_panel? && %w[notes properties].include?(tab) ? 'history' : tab
+    end
+
+    def panel_history_default_tab
       user_default_tab = User.current.pref.history_default_tab
       case user_default_tab
       when 'last_tab_visited'
@@ -138,6 +178,12 @@ module RedmineAsapTheme
         tab.merge(onclick: tab[:onclick].gsub('this.href', 'undefined'))
       end
 
+      if compact_panel?
+        tabs = tabs.reject { |t| %w[notes properties].include?(t[:name]) }.map do |t|
+          t[:name] == 'history' ? t.merge(label: :label_panel_activity, count: @journals.size) : t
+        end
+      end
+
       files_count     = @issue.attachments.size
       subtasks_count  = @issue.leaf? ? 0 : @issue.children.visible.size
       relations_count = (@relations || []).size
@@ -145,7 +191,7 @@ module RedmineAsapTheme
       tabs << {
         name: 'panel_files',
         label: :label_attachment_plural,
-        onclick: 'showTab("panel_files", this.href)',
+        onclick: 'showTab("panel_files", undefined)',
         count: files_count > 0 ? files_count : nil
       }
 
@@ -154,7 +200,7 @@ module RedmineAsapTheme
         tabs << {
           name: 'panel_relations',
           label: :label_relations,
-          onclick: 'showTab("panel_relations", this.href)',
+          onclick: 'showTab("panel_relations", undefined)',
           count: (subtasks_count + relations_count) > 0 ? subtasks_count + relations_count : nil
         }
       end
@@ -176,7 +222,7 @@ module RedmineAsapTheme
       editable = issue.attributes_editable?
       items = safe_join(values.map do |value|
         cf = value.custom_field
-        value_tag = if editable && INLINE_EDIT_CF_FORMATS.include?(cf.field_format)
+        value_tag = if editable && INLINE_EDIT_CF_FORMATS.include?(cf.field_format) && inline_editable_cf?(issue, cf)
           inline_edit_cf_tag(issue, value)
         else
           custom_field_value_tag(value)
@@ -196,7 +242,7 @@ module RedmineAsapTheme
       s = ''.html_safe
       values.each do |value|
         cf = value.custom_field
-        if editable && cf.field_format == 'text'
+        if editable && cf.field_format == 'text' && inline_editable_cf?(issue, cf)
           value_tag = inline_edit_cf_tag(issue, value)
         else
           value_tag = custom_field_value_tag(value)
@@ -212,6 +258,10 @@ module RedmineAsapTheme
     end
 
     private
+
+    def inline_editable_cf?(issue, cf)
+      issue.editable_custom_field_values.any? { |v| v.custom_field_id == cf.id }
+    end
 
     def inline_edit_cf_tag(issue, cf_value)
       cf = cf_value.custom_field
@@ -239,7 +289,8 @@ module RedmineAsapTheme
         data: {
           controller: 'field-edit',
           field_edit_issue_id_value: issue.id,
-          field_edit_field_value: field_name
+          field_edit_field_value: field_name,
+          field_edit_user_value: User.current.id
         }.merge(extra_data)
       )
     end

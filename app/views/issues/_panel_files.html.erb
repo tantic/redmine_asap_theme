@@ -1,0 +1,56 @@
+<% can_delete = @issue.attachments_deletable? %>
+<% files = @issue.attachments.to_a.sort_by { |a| [a.created_on, a.id] }.reverse %>
+<div class="pc-files" data-more="<%= l(:label_panel_more_files) %>" data-search="<%= l(:label_panel_search_files) %>"
+     data-open="<%= l(:label_panel_open_tab) %>" data-download="<%= l(:button_download) %>" data-none="<%= l(:label_panel_no_preview) %>" data-close="<%= l(:button_close) %>">
+  <% files.each do |attachment| %>
+    <% ext = File.extname(attachment.filename).delete('.').downcase
+       kind = if attachment.image? then 'image'
+              elsif attachment.is_pdf? then 'pdf'
+              elsif attachment.is_text? && attachment.filesize <= 500.kilobytes then 'text'
+              else 'none'
+              end
+       download = download_named_attachment_path(attachment, attachment.filename) %>
+    <div class="pc-file" data-name="<%= attachment.filename.downcase %>">
+      <a class="pc-file__open" href="<%= attachment_path(attachment) %>" target="_blank" rel="noopener" data-turbo="false" title="<%= attachment.filename %>"
+         data-preview="<%= kind %>" data-src="<%= download %>" data-filename="<%= attachment.filename %>">
+        <span class="pc-file__thumb">
+          <% if attachment.thumbnailable? && Setting.thumbnails_enabled? %>
+            <img src="<%= thumbnail_path(attachment, size: 200) %>" alt="" loading="lazy">
+          <% elsif kind == 'image' && attachment.filesize <= 1.megabyte %>
+            <img src="<%= download %>" alt="" loading="lazy">
+          <% else %>
+            <%= ext.upcase[0, 5].presence || '?' %>
+          <% end %>
+        </span>
+        <span class="pc-file__name"><%= attachment.filename %></span>
+      </a>
+      <div class="pc-file__meta">
+        <span title="<%= [attachment.author, format_time(attachment.created_on), attachment.description.presence].compact.join(' - ') %>">
+          <%= number_to_human_size(attachment.filesize) %> · <%= l(:label_panel_ago, time: distance_of_time_in_words(Time.now, attachment.created_on)) %>
+        </span>
+        <span class="pc-file__actions">
+          <a href="<%= download %>" data-turbo="false" download title="<%= l(:button_download) %>">&darr;</a>
+          <% if can_delete %>
+            <button type="button" title="<%= l(:button_delete) %>" data-pc-delete="<%= attachment_path(attachment) %>" data-confirm="<%= l(:text_are_you_sure) %>">&times;</button>
+          <% end %>
+        </span>
+      </div>
+    </div>
+  <% end %>
+</div>
+<% if @issue.attachments.empty? && !@issue.attachments_addable? %>
+  <p class="pc-files__none"><%= l(:label_no_data) %></p>
+<% end %>
+<% if @issue.attachments_addable? %>
+  <%= form_tag issue_path(@issue), method: :put, multipart: true, class: 'pc-drop' do %>
+    <%# Redmine's setupFileDrop only binds "form div.box" %>
+    <div class="box pc-drop__zone">
+      <p class="pc-drop__hint"><%= l(:label_panel_drop_files) %></p>
+      <%= render partial: 'attachments/form', locals: { container: @issue } %>
+    </div>
+    <%= hidden_field_tag 'issue[lock_version]', @issue.lock_version %>
+    <%= hidden_field_tag 'last_journal_id', @issue.last_journal_id %>
+    <%= hidden_field_tag 'back_url', request.url %>
+    <div class="pc-drop__submit"><%= submit_tag l(:button_save) %></div>
+  <% end %>
+<% end %>

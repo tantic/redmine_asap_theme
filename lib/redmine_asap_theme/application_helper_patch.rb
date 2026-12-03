@@ -40,6 +40,15 @@ module RedmineAsapTheme
       super
     end
 
+    # Two letters and a colour that stays the same for a given project
+    def rail_project_badge(project)
+      words = project.name.scan(/[[:alnum:]]+/)
+      initials = words.size > 1 ? words.first(2).map { |w| w[0] }.join : words.first.to_s[0, 2]
+      hue = Zlib.crc32(project.identifier.to_s) % 360
+      content_tag(:span, initials.upcase, class: 'w-full h-full flex items-center justify-center',
+                                          style: "background-color:hsl(#{hue},55%,38%)")
+    end
+
     def render_project_jump_box
       projects = projects_for_jump_box(User.current)
       if @project && @project.persisted?
